@@ -3,6 +3,8 @@
   --home-gap: 30px;
   --home-rule: 1px;
   padding-bottom: var(--home-gap);
+  display: flex;
+  flex-direction: column;
 }
 
 .home-card .home-title {
@@ -17,12 +19,22 @@
   margin: calc((var(--home-gap) - var(--home-rule)) / 2) 0;
 }
 
+/* Starts at the same left edge as the lines above and below it. */
 .home-intro {
-  padding-left: 1.5rem;
+  text-align: left;
+}
+
+/* The line under the intro. Its bottom margin matches the card's bottom
+   padding, so the slideshow below is centered exactly between this line and
+   the card's bottom edge. */
+.home-rule.home-rule-intro {
   margin-bottom: var(--home-gap);
 }
 
+/* Auto margins split the card's spare height evenly above and below, so the
+   slideshow sits centered between the line above it and the card's bottom. */
 .home-image-frame {
+  margin-block: auto;
   position: relative;
   aspect-ratio: var(--slide-aspect, 2048 / 1073);
   overflow: hidden;
@@ -67,9 +79,5 @@
 @media (max-width: 560px) {
   .home-card {
     --home-gap: 22px;
-  }
-
-  .home-intro {
-    padding-left: 0.75rem;
   }
 }
