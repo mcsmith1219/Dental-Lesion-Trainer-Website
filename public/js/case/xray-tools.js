@@ -1,10 +1,4 @@
 // Selection box and ruler tools on the x-ray.
-["mousedown", "click"].forEach(function (eventName) {
-  viewerControls.addEventListener(eventName, function (event) {
-    event.stopPropagation();
-  });
-});
-
 xrayViewer.addEventListener("click", function (event) {
   if (!rulerActive) {
     return;
@@ -84,10 +78,7 @@ function updateSelectionBox(currentX, currentY) {
 
 function setRulerActive(active) {
   rulerActive = active;
-  zoomRulerBtn.classList.toggle("active", rulerActive);
-  zoomRulerBtn.setAttribute("aria-pressed", String(rulerActive));
   updateMarkupControls();
-  updateZoomCaption();
 }
 
 function toggleRuler() {
