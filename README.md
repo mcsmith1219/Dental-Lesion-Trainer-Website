@@ -22,6 +22,9 @@ Dental-Lesion-Trainer-Website/
 │   │   ├── case-selection.js     # Mastery-driven case pick for practice and tests
 │   │   ├── case-sessions.js      # Case sessions: tries, server-side grading, event log, results
 │   │   ├── grading.js            # Box overlap and answer grading
+│   │   ├── tutor-policy.js       # What the AI tutor may see at each stage of a case
+│   │   ├── tutor-context.js      # Builds the tutor's case, attempt and learner context
+│   │   ├── image-overlay.js      # Draws the student's box and answer region onto the x-ray
 │   │   ├── case-results.js       # Records a finished case (interaction row, mastery, unit test)
 │   │   └── chat.js               # AI tutor replies from the local Ollama model
 │   ├── store/                    # All reading/writing of the CSV files in data/ (csv.js = shared parser)
@@ -106,6 +109,7 @@ Dental-Lesion-Trainer-Website/
 - **Tutorial** — five short lessons (Introduction, Tools, Practice, AI Assistance, Summary), each with a video and a question
 - **Home slideshow** — cycles through every image in `public/images/slide-show-images/` in filename order (use `01-`, `02-`… prefixes to set the order); currently the three teaching radiographs, and falls back to `images/cases/bw-caries.png` if the folder is empty
 - **AI tutor chat** — in each case, students can ask questions about the x-ray. Replies come from a local model (set to `qwen3.5:4b` through Ollama) that sees the x-ray and the case's hints. The chat works from the student's case session, and the server decides what the model may see from its own record of the case (`server/services/tutor-policy.js`): while locating, it won't say where the lesion is; while identifying, it can explain why answers already tried are wrong but never receives the diagnosis; once the case is finished it gets the diagnosis, features and treatment. The tutor is turned off during unit tests, and the chat resets for each new case
+- **Tutor context** — each tutor request is built on the server from the case session (`server/services/tutor-context.js`): the lesion types to choose between, this attempt's boxes (with overlap and, once Part 1 is finished, where each box sat compared with the lesion) and answers, and the student's mastery and recurring mix-ups from earlier cases. The x-ray is sent with the student's latest box drawn in yellow and, once Part 1 is finished, the lesion's location in red. No names or emails are sent
 - **Resources page** — supplementary reference material
 - **Accounts** — sign up (with an instructor access code), log in and log out. The top-right nav shows "Login | Sign Up" when signed out, and the username and a "Sign Out" link when signed in
 
