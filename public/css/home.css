@@ -19,22 +19,62 @@
   margin: calc((var(--home-gap) - var(--home-rule)) / 2) 0;
 }
 
-/* Starts at the same left edge as the lines above and below it. */
-.home-intro {
-  text-align: left;
+.home-tagline {
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+  margin-top: 8px;
 }
 
-/* The line under the intro. Its bottom margin matches the card's bottom
+/* Practice / Learn / Track: soft-gray tiles like the dashboard's case
+   buttons, with small uppercase labels like its section headings. */
+.home-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.home-feature {
+  background: var(--soft-gray);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.home-feature h3 {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--teal-dark);
+  margin-bottom: 6px;
+}
+
+.home-feature p {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* The line under the tiles. Its bottom margin matches the card's bottom
    padding, so the slideshow below is centered exactly between this line and
    the card's bottom edge. */
 .home-rule.home-rule-intro {
   margin-bottom: var(--home-gap);
 }
 
-/* Auto margins split the card's spare height evenly above and below, so the
-   slideshow sits centered between the line above it and the card's bottom. */
+/* Takes the card's remaining height and centers the slideshow in it. As a
+   size container, its height (cqh) caps the slideshow's width so the whole
+   card fits in the window instead of the image pushing it taller. */
+.home-image-area {
+  flex: 1;
+  min-height: 200px;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .home-image-frame {
-  margin-block: auto;
+  width: min(100cqw, 100cqh * var(--slide-aspect, 1.9086));
   position: relative;
   aspect-ratio: var(--slide-aspect, 2048 / 1073);
   overflow: hidden;
@@ -79,5 +119,9 @@
 @media (max-width: 560px) {
   .home-card {
     --home-gap: 22px;
+  }
+
+  .home-features {
+    grid-template-columns: 1fr;
   }
 }
