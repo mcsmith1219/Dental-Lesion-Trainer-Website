@@ -67,7 +67,8 @@ Dental-Lesion-Trainer-Website/
 │   │   ├── signup.js             # Sign-up form and password checks
 │   │   └── password-reset.js     # Password reset form
 │   └── images/
-│       ├── train_0.png           # Sample x-ray used by the cases and as the slideshow fallback
+│       ├── train_0.png           # Old sample x-ray (no longer used)
+│       ├── cases/                # The three teaching radiographs used by the units
 │       ├── icons/                # UI icons (viewer tools, result pop-up, badges)
 │       └── slide-show-images/    # Images for the home page slideshow
 ├── data/                         # CSV files the server reads and writes (see "Data files" below)
@@ -84,12 +85,12 @@ Dental-Lesion-Trainer-Website/
 
 ## Features
 
-- **Units** — cases are grouped into five units, one per lesion type: Periapical, Carious, Periodontal, Cystic and Traumatic. The case bank has 20 cases per unit; the 10 per unit that have questions in `data/questions.csv` are listed on the dashboard
+- **Units** — three units, one per teaching radiograph: Unit 1 Carious Lesion (bitewing, `images/cases/bw-caries.png`), Unit 2 Periapical Lesion (`pa-periapical-caries.png`) and Unit 3 Periodontal Lesion (`pa-perio-caries.png`). Each unit has 10 cases that all use its radiograph, and every diagnosis question offers the three lesion types as answers. Until expert-annotated regions are available, every case uses the same placeholder answer region: a medium box in the middle of the image (`localization` in `data/cases.csv`)
 - **Case-based training** — each case presents an x-ray image with a known lesion, difficulty level, and diagnosis
 - **Region selection** — drag to draw a bounding box around the suspected lesion location, then check it against the correct region
 - **Markup column** — beside the x-ray: Free Hand, Box and Circle, Ruler, Undo/Redo and six line colors (Red, Green, Blue, Cyan, Magenta, Yellow). The column is UI only for now: every drawing tool draws the bounding box, the colors only show which one is selected, and Undo/Redo stay disabled. Clear All removes the box and the ruler measurement
 - **Diagnosis step** — after locating the lesion, choose the correct diagnosis from multiple-choice options
-- **Ruler tool** — measure distances/sizes directly on the x-ray (in the x-ray image's own pixels, so readings match at any zoom). Turning the ruler off keeps the measurement on screen so a box can be drawn next to it; Clear All, a new measurement, or the next case removes it
+- **Ruler tool** — measure distances/sizes directly on the x-ray in millimetres, using each case's `mm_per_pixel` in `data/cases.csv` (readings match at any zoom; cases without a value fall back to pixels). The scale comes from the Aycan export's measurements (39.903 mm across the sensor), matched to each radiograph by the size of its sensor outline, so readings are close estimates rather than exact. Turning the ruler off keeps the measurement on screen so a box can be drawn next to it; Clear All, a new measurement, or the next case removes it
 - **Zoom** — the enlarge button in the x-ray's top-right corner opens it larger over a blurred page, with Check, Clear and Ruler buttons under the shrink button and the markup column beside it
 - **Result pop-up** — every graded answer (region, diagnosis, tutorial questions) is reported through a "You got it right! / You got it wrong" pop-up that shows the answer and a Continue button
 - **Dashboard** — browse cases by unit; each case shows a check or cross for the student's most recent answer, and each unit shows the student's mastery
@@ -98,7 +99,7 @@ Dental-Lesion-Trainer-Website/
 - **Practice All** — picks cases from every unlocked unit, favouring the lesion types the student is weakest at (requires login)
 - **Bayesian Knowledge Tracing (BKT)** — after each diagnosis answer, the server updates a running mastery estimate (0–1) per student per lesion type. See [Bayesian Knowledge Tracing](#bayesian-knowledge-tracing) below
 - **Tutorial** — five short lessons (Introduction, Tools, Practice, AI Assistance, Summary), each with a video and a question
-- **Home slideshow** — cycles through every image in `public/images/slide-show-images/` in filename order (use `01-`, `02-`… prefixes to set the order); falls back to `train_0.png` if the folder is empty
+- **Home slideshow** — cycles through every image in `public/images/slide-show-images/` in filename order (use `01-`, `02-`… prefixes to set the order); currently the three teaching radiographs, and falls back to `images/cases/bw-caries.png` if the folder is empty
 - **AI tutor chat** — in Part 2 of each case, students can ask questions about the x-ray. Replies come from a local model (set to `qwen3.5:4b` through Ollama) that sees the x-ray and the case's hints. It won't name the diagnosis until the student has submitted their answer, then it can explain it. The chat resets for each new case
 - **Resources page** — supplementary reference material
 - **Accounts** — sign up (with an instructor access code), log in and log out. The top-right nav shows "Login | Sign Up" when signed out, and the username and a "Sign Out" link when signed in

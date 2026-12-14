@@ -6,7 +6,7 @@
   }
 
   const SLIDE_INTERVAL_MS = 5000;
-  const FALLBACK_IMAGES = ["./images/train_0.png"];
+  const FALLBACK_IMAGES = ["./images/cases/bw-caries.png"];
 
   let slides = [];
   let activeIndex = 0;

@@ -12,6 +12,9 @@
   --teal-dark: #006d78;
   --danger-bg: #ffdcdc;
   --danger-text: #e63946;
+  /* "Right" colors, as used by the result pop-up's correct answer. */
+  --correct: #28a046;
+  --correct-bg: #f0fdf4;
   --soft-gray: #f0f1f4;
   --text: #0f172a;
   --muted: #607087;

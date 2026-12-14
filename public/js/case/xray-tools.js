@@ -153,7 +153,12 @@ function drawRulerLine() {
   label.className = "ruler-label";
   label.style.left = `${(p1.x + p2.x) / 2}%`;
   label.style.top = `${(p1.y + p2.y) / 2}%`;
-  label.textContent = `${Math.round(distancePx)} px`;
+  // Calibrated cases show millimetres; anything without a scale falls back to pixels.
+  const currentCase = typeof cases !== "undefined" ? cases[currentCaseIndex] : null;
+  const mmPerPixel = currentCase && currentCase.mmPerPixel;
+  label.textContent = mmPerPixel
+    ? `${(distancePx * mmPerPixel).toFixed(1)} mm`
+    : `${Math.round(distancePx)} px`;
   xrayViewer.appendChild(label);
   rulerElements.push(label);
 }

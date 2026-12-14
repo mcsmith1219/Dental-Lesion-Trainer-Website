@@ -96,9 +96,8 @@
   flex-direction: column;
 }
 
-/* The line under the heading. Its bottom margin matches the card's 22px
-   padding, so the x-ray and buttons below are centered exactly between this
-   line and the card's bottom edge. */
+/* Lines under the heading and above the buttons. The x-ray sits between
+   them with the same 22px minimum gap on each side. */
 .case-rule {
   border: 0;
   height: 1px;
@@ -107,16 +106,20 @@
   flex: 0 0 auto;
 }
 
-/* Auto margins split the card's spare height evenly above the x-ray and
-   below its buttons, centering the pair between the line and the card's
+.case-rule.case-rule-bottom {
+  margin: 22px 0 18px;
+}
+
+/* Auto margins split the spare height evenly above and below the x-ray,
+   centering it between the two lines; the buttons stay at the card's
    bottom. The placeholder stands in for the x-ray while it's enlarged. */
 .xray-main > .viewer,
 .xray-main > .viewer-placeholder {
-  margin-top: auto;
+  margin-block: auto;
 }
 
 .xray-main > .tool-row {
-  margin-bottom: auto;
+  margin-top: 0;
 }
 
 .app-shell.transitioning .xray-card {
@@ -167,7 +170,7 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: grayscale(100%) contrast(1.12);
+  filter: grayscale(100%);
 }
 
 .tool-row {
@@ -226,6 +229,26 @@
   background: #dff5f8;
   border-color: var(--teal);
   font-weight: 700;
+}
+
+/* After submitting: the right answer turns green and wrong picks turn red
+   (the site's right/wrong colors), staying fully visible while disabled. */
+.answer-btn.is-correct,
+.answer-btn.is-correct:disabled {
+  background: var(--correct-bg);
+  border-color: var(--correct);
+  color: #166534;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.answer-btn.is-incorrect,
+.answer-btn.is-incorrect:disabled {
+  background: var(--danger-bg);
+  border-color: var(--danger-text);
+  color: #991b1b;
+  font-weight: 700;
+  opacity: 1;
 }
 
 .next-btn {

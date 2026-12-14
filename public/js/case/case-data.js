@@ -47,7 +47,9 @@ function buildCaseFromApiData(caseRow, questionRows) {
     imageUrl: caseRow.image_path,
     correctRegion: parseCorrectRegion(caseRow.localization),
     correctAnswer: correctAnswer,
-    choices: choices
+    choices: choices,
+    // Millimetres per image pixel, so the ruler can measure in mm (null = unknown).
+    mmPerPixel: Number(caseRow.mm_per_pixel) > 0 ? Number(caseRow.mm_per_pixel) : null
   };
 }
 

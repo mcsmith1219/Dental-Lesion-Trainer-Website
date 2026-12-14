@@ -80,6 +80,9 @@
   overflow: hidden;
   border-radius: 11px;
   background: #000000;
+  /* Same frame as the case page's x-ray viewer; it also hides the black
+     rows the radiograph exports have along their bottom edge. */
+  border: 3px solid #050505;
 }
 
 .home-slide {
@@ -89,7 +92,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: grayscale(100%) contrast(1.12);
+  filter: grayscale(100%);
   transform: translateX(100%);
   visibility: hidden;
   user-select: none;

@@ -25,11 +25,11 @@ module.exports = {
   CHAT_HISTORY_LIMIT: 10,
   CHAT_MESSAGE_MAX_LENGTH: 1000,
 
+  // One unit per teaching radiograph: 1 = bitewing caries, 2 = periapical,
+  // 3 = periodontal. The order matches the image numbering.
   UNIT_CATEGORIES: {
-    1: 'Periapical Lesion',
-    2: 'Carious Lesion',
-    3: 'Periodontal Lesion',
-    4: 'Cystic Lesion',
-    5: 'Traumatic Lesion'
+    1: 'Carious Lesion',
+    2: 'Periapical Lesion',
+    3: 'Periodontal Lesion'
   }
 };

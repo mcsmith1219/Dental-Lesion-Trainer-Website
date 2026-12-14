@@ -1,10 +1,9 @@
 // Builds the dashboard case list, badges and mastery.
+// Matches UNIT_CATEGORIES in server/config.js.
 const unitCategories = {
-  1: "Periapical Lesion",
-  2: "Carious Lesion",
-  3: "Periodontal Lesion",
-  4: "Cystic Lesion",
-  5: "Traumatic Lesion"
+  1: "Carious Lesion",
+  2: "Periapical Lesion",
+  3: "Periodontal Lesion"
 };
 
 const casesList = document.getElementById("casesList");

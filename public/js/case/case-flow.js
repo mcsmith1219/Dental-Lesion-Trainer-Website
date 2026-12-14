@@ -253,7 +253,9 @@ function submitAnswer() {
   }
 
   hideFeedback();
-  const answerCorrect = selectedAnswer === currentCase.correctAnswer;
+  const chosenAnswer = selectedAnswer;   // markAnswer clears a wrong pick
+  const answerCorrect = chosenAnswer === currentCase.correctAnswer;
+  markAnswer(chosenAnswer, answerCorrect);
 
   if (answerCorrect) {
     partTwoWasCorrect = true;
@@ -269,11 +271,12 @@ function submitAnswer() {
 
   if (incorrectAnswerGuesses >= 3) {
     partTwoWasCorrect = false;
+    markAnswer(currentCase.correctAnswer, true);   // show which one was right
     completePartTwo();
     showResultPopup({
       correct: false,
       answer: currentCase.correctAnswer,
-      yourAnswer: selectedAnswer
+      yourAnswer: chosenAnswer
     });
   } else {
     const guessesLeft = 3 - incorrectAnswerGuesses;
@@ -282,6 +285,24 @@ function submitAnswer() {
       message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`
     });
   }
+}
+
+// Colors a submitted answer green (right) or red (wrong). A wrong pick is
+// also disabled and deselected, so the next try needs a different answer.
+function markAnswer(choice, correct) {
+  document.querySelectorAll(".answer-btn").forEach(function (btn) {
+    if (btn.textContent !== choice) {
+      return;
+    }
+
+    btn.classList.remove("selected");
+    btn.classList.add(correct ? "is-correct" : "is-incorrect");
+
+    if (!correct) {
+      btn.disabled = true;
+      selectedAnswer = null;
+    }
+  });
 }
 
 function completePartTwo() {
