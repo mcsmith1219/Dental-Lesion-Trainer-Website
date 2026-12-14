@@ -72,6 +72,7 @@ function loadCase() {
   clearSelection();
   setRulerActive(false);   // also refreshes the markup buttons
   clearRuler();
+  resetUndoHistory();
   hideCorrectRegion();
   hideFeedback();
   updateZoomTools();
@@ -207,6 +208,9 @@ function unlockQuestionPanel() {
   }
 
   questionUnlocked = true;
+  // Part 1 is final, so its marks can no longer be undone; ruler use from
+  // here on can.
+  resetUndoHistory();
   checkRegionBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
   updateZoomTools();

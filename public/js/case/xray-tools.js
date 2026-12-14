@@ -18,6 +18,7 @@ xrayViewer.addEventListener("click", function (event) {
   const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
   const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
 
+  recordUndoPoint();   // each ruler point can be undone
   addRulerPoint(xPercent, yPercent);
 });
 
@@ -41,18 +42,12 @@ xrayViewer.addEventListener("mousedown", function (event) {
   const xPercent = clampPercent(((event.clientX - rect.left) / rect.width) * 100);
   const yPercent = clampPercent(((event.clientY - rect.top) / rect.height) * 100);
 
+  stateBeforeMark = captureMarkupState();   // saved for Undo if the mark is kept
   isDraggingSelection = true;
   dragStartPoint = {x: xPercent, y: yPercent};
   selectionMark = {tool: activeTool, color: markColor, points: [dragStartPoint]};
 
-  if (activeTool === "box") {
-    selectionBoxElement = document.createElement("div");
-    selectionBoxElement.className = "selection-box";
-    selectionBoxElement.style.borderColor = markColor;
-    selectionBoxElement.style.backgroundColor = markFill(markColor);
-  } else {
-    selectionBoxElement = createMarkSvg(selectionMark, true);
-  }
+  selectionBoxElement = createMarkElement(selectionMark, true);
   xrayViewer.appendChild(selectionBoxElement);
 
   updateSelectionBox(xPercent, yPercent);
@@ -93,10 +88,30 @@ document.addEventListener("mouseup", function () {
     }
     selectionMark.element = selectionBoxElement;
     markHistory.push(selectionMark);
+    recordUndoPoint(stateBeforeMark);
     selectNextUnusedColor();
   }
   selectionBoxElement = null;
 });
+
+// The element for a mark: a box is a div, Free Hand and Circle are SVGs.
+// A box without a region yet (just started) is positioned as it is dragged.
+function createMarkElement(mark, inProgress) {
+  if (mark.tool !== "box") {
+    return createMarkSvg(mark, inProgress);
+  }
+  const box = document.createElement("div");
+  box.className = "selection-box";
+  box.style.borderColor = mark.color;
+  box.style.backgroundColor = markFill(mark.color);
+  if (mark.region) {
+    box.style.left = `${mark.region.x}%`;
+    box.style.top = `${mark.region.y}%`;
+    box.style.width = `${mark.region.width}%`;
+    box.style.height = `${mark.region.height}%`;
+  }
+  return box;
+}
 
 function clampPercent(value) {
   return Math.min(100, Math.max(0, value));

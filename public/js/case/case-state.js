@@ -9,6 +9,8 @@ let selectionMark = null;
 // Every finished mark on the x-ray, oldest first, at most one per line color:
 // {tool, color, points, region, element}. The last one is the graded mark.
 let markHistory = [];
+// The marks, ruler and color as they were when the current mark was started.
+let stateBeforeMark = null;
 let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;
