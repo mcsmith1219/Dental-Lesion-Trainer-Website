@@ -3,7 +3,9 @@ const path = require('path');
 
 const ROOT_DIR = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+// IDENTIFIND_DATA_DIR points the app at another data folder (the tests use
+// a temporary copy so they never change the real files).
+const DATA_DIR = process.env.IDENTIFIND_DATA_DIR || path.join(ROOT_DIR, 'data');
 
 module.exports = {
   PORT: process.env.PORT || 3000,

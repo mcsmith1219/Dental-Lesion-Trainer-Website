@@ -44,11 +44,17 @@ app.use('/api/slideshow-images', slideshowRouter);
 app.use('/api/chat', chatRouter);
 app.use('/api/case-sessions', caseSessionsRouter);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  warmUpModel();   // load the AI tutor's model so the first reply is quick
-});
+// Started directly (npm start): listen and load the model. Required by the
+// tests: just export the app.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    warmUpModel();   // load the AI tutor's model so the first reply is quick
+  });
 
-process.on('SIGINT', () => {
-  process.exit();
-});
+  process.on('SIGINT', () => {
+    process.exit();
+  });
+}
+
+module.exports = app;
