@@ -33,8 +33,6 @@ function loadCase() {
   const currentCase = cases[currentCaseIndex];
   const label = questionLabel(currentCase);
 
-  shrinkXray();
-
   caseTitle.textContent = `${label}, Part 1: Locate Lesion`;
   partOneSubtext.textContent = PART_ONE_INSTRUCTIONS;
   difficultyBadge.textContent = currentCase.difficulty;
@@ -73,7 +71,6 @@ function loadCase() {
   clearRuler();
   hideCorrectRegion();
   hideFeedback();
-  updateZoomTools();
   renderAnswers(currentCase.choices);
   resetChat();
 }
@@ -129,7 +126,6 @@ async function checkRegion() {
 
   if (!selectionRegion) {
     partOneSubtext.textContent = PART_ONE_INSTRUCTIONS;
-    flashZoomCaption();
     return false;
   }
 
@@ -163,7 +159,6 @@ async function checkRegion() {
       message: "Here's where the lesion is.",
       xray: {src: image.src, region: revealedRegion, selection},
       onContinue: function () {
-        shrinkXray();
         unlockQuestionPanel();
       }
     });
@@ -173,20 +168,9 @@ async function checkRegion() {
   const guessesLeft = result.triesLeft;
   showResultPopup({
     correct: false,
-    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`,
-    onContinue: shrinkXray
+    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`
   });
   return false;
-}
-
-function flashZoomCaption() {
-  if (!isZoomed) {
-    return;
-  }
-  updateZoomCaption();
-  zoomCaption.classList.remove("is-flashing");
-  void zoomCaption.offsetWidth;
-  zoomCaption.classList.add("is-flashing");
 }
 
 function unlockQuestionPanel() {
@@ -197,9 +181,7 @@ function unlockQuestionPanel() {
   questionUnlocked = true;
   checkRegionBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
-  updateZoomTools();
   updateMarkupControls();
-  updateZoomCaption();
 
   drawCorrectRegion();
   questionPrompt.textContent = "Now, identify the lesion.";
