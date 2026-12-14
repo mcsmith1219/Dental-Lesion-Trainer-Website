@@ -23,6 +23,7 @@
 }
 
 .selection-mark ellipse,
+.selection-mark polyline,
 .selection-mark polygon {
   stroke-width: 2.6;
   stroke-linecap: round;

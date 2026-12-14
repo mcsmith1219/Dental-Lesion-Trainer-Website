@@ -51,7 +51,7 @@ xrayViewer.addEventListener("mousedown", function (event) {
     selectionBoxElement.style.borderColor = markColor;
     selectionBoxElement.style.backgroundColor = markFill(markColor);
   } else {
-    selectionBoxElement = createMarkSvg(selectionMark);
+    selectionBoxElement = createMarkSvg(selectionMark, true);
   }
   xrayViewer.appendChild(selectionBoxElement);
 
@@ -85,6 +85,12 @@ document.addEventListener("mouseup", function () {
     selectionRegion = previous ? {...previous.region} : null;
   } else {
     selectionMark.region = {...selectionRegion};
+    if (selectionMark.tool === "freehand") {
+      // Released: swap the open line for the closed, filled shape.
+      const closedShape = createMarkSvg(selectionMark);
+      selectionBoxElement.replaceWith(closedShape);
+      selectionBoxElement = closedShape;
+    }
     selectionMark.element = selectionBoxElement;
     markHistory.push(selectionMark);
     selectNextUnusedColor();
@@ -116,8 +122,10 @@ function boundingRegion(points) {
 
 // Builds the SVG for a Free Hand or Circle mark. Coordinates are percentages
 // of the x-ray, so the mark stays in place at any zoom. Also used by the
-// result pop-up to show the student's mark.
-function createMarkSvg(mark) {
+// result pop-up to show the student's mark. While a Free Hand line is still
+// being drawn (inProgress), it is an open line with no fill, so nothing
+// joins the cursor back to the start until the mouse is released.
+function createMarkSvg(mark, inProgress) {
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("class", "selection-mark");
@@ -125,11 +133,14 @@ function createMarkSvg(mark) {
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("aria-hidden", "true");
 
-  // Free Hand is a polygon, so the end of the line joins back to its start.
-  const shape = document.createElementNS(svgNS, mark.tool === "circle" ? "ellipse" : "polygon");
+  // A finished Free Hand mark is a polygon, so the end of the line snaps
+  // back to its start.
+  const openLine = mark.tool === "freehand" && inProgress;
+  const tag = mark.tool === "circle" ? "ellipse" : (openLine ? "polyline" : "polygon");
+  const shape = document.createElementNS(svgNS, tag);
   shape.setAttribute("vector-effect", "non-scaling-stroke");
   shape.setAttribute("stroke", mark.color);
-  shape.setAttribute("fill", markFill(mark.color));
+  shape.setAttribute("fill", openLine ? "none" : markFill(mark.color));
   svg.appendChild(shape);
 
   drawMarkShape(svg, mark);
