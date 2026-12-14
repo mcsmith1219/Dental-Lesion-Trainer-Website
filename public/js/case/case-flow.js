@@ -113,8 +113,14 @@ function clearSelection() {
     selectionBoxElement.remove();
     selectionBoxElement = null;
   }
+  markHistory.forEach(function (mark) {
+    mark.element.remove();
+  });
+  markHistory = [];
+  isDraggingSelection = false;
   selectionRegion = null;
   selectionMark = null;
+  resetMarkColors();   // every color is free again
 }
 
 // Part 1: the server grades the box and returns the answer region once
@@ -136,7 +142,10 @@ async function checkRegion() {
   }
 
   const selection = {...selectionRegion};
-  const mark = selectionMark;   // its shape, for the result pop-up; only the box is graded
+  // Every mark, for the result pop-up; only the latest one's box is graded.
+  const marks = markHistory.map(function (mark) {
+    return {tool: mark.tool, color: mark.color, points: mark.points, region: mark.region};
+  });
   let result;
   gradingInProgress = true;
   checkRegionBtn.disabled = true;
@@ -164,7 +173,7 @@ async function checkRegion() {
     showResultPopup({
       correct: result.correct,
       message: "Here's where the lesion is.",
-      xray: {src: image.src, region: revealedRegion, selection, mark},
+      xray: {src: image.src, region: revealedRegion, selection, marks},
       onContinue: function () {
         shrinkXray();
         unlockQuestionPanel();

@@ -3,8 +3,12 @@ let currentCaseIndex = 0;
 let selectedAnswer = null;
 let selectionRegion = null;
 let selectionBoxElement = null;
-// The drawn mark's shape: {tool, color, points}. selectionRegion is its bounding box.
+// The mark being drawn, or else the latest one: {tool, color, points}.
+// selectionRegion is its bounding box.
 let selectionMark = null;
+// Every finished mark on the x-ray, oldest first, at most one per line color:
+// {tool, color, points, region, element}. The last one is the graded mark.
+let markHistory = [];
 let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;

@@ -736,6 +736,13 @@ body.zoom-open {
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--teal);
 }
 
+/* A color that already has a mark on the x-ray: greyed out until Clear All. */
+.swatch.is-used {
+  background: #c7ccd4;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Narrow screens: the markup tools go under the x-ray, in rows. */
 @media (max-width: 760px) {
   .xray-card {

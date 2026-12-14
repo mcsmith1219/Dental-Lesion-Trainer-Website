@@ -23,8 +23,10 @@ function updateZoomCaption() {
 
   if (rulerActive) {
     zoomCaption.textContent = "Ruler on: click two points on the x-ray to measure between them.";
+  } else if (!questionUnlocked && !markColor) {
+    zoomCaption.textContent = "Every color has a mark. Press Check to grade the last one, or Clear to start over.";
   } else if (!questionUnlocked) {
-    const shapes = {freehand: "a line", box: "a box", circle: "a circle"};
+    const shapes = {freehand: "a shape", box: "a box", circle: "a circle"};
     const shape = typeof activeTool !== "undefined" && shapes[activeTool] ? shapes[activeTool] : "a box";
     zoomCaption.textContent = `Drag to draw ${shape} around the most likely lesion, then press Check.`;
   } else {

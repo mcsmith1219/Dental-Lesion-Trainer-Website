@@ -1,7 +1,7 @@
 // Drawing (Box, Circle, Free Hand) and ruler tools on the x-ray.
 //
-// The student draws one mark at a time with the tool picked in the markup
-// column. Whatever its shape, the box around it (selectionRegion) is what
+// Each mark the student draws stays on the x-ray (markHistory), one per
+// line color. The box around the most recent mark (selectionRegion) is what
 // gets sent to the server for grading.
 ["mousedown", "click"].forEach(function (eventName) {
   viewerControls.addEventListener(eventName, function (event) {
@@ -28,11 +28,18 @@ xrayViewer.addEventListener("mousedown", function (event) {
 
   event.preventDefault();
 
+  // Every color has a mark already: Clear All frees them up again.
+  if (!markColor) {
+    updateZoomCaption();
+    if (typeof flashZoomCaption === "function") {
+      flashZoomCaption();
+    }
+    return;
+  }
+
   const rect = xrayViewer.getBoundingClientRect();
   const xPercent = clampPercent(((event.clientX - rect.left) / rect.width) * 100);
   const yPercent = clampPercent(((event.clientY - rect.top) / rect.height) * 100);
-
-  clearSelection();
 
   isDraggingSelection = true;
   dragStartPoint = {x: xPercent, y: yPercent};
@@ -71,8 +78,18 @@ document.addEventListener("mouseup", function () {
   isDraggingSelection = false;
 
   if (!selectionRegion || selectionRegion.width < 1.5 || selectionRegion.height < 1.5) {
-    clearSelection();
+    // Too small to count: drop it and go back to the previous mark.
+    selectionBoxElement.remove();
+    const previous = markHistory[markHistory.length - 1] || null;
+    selectionMark = previous;
+    selectionRegion = previous ? {...previous.region} : null;
+  } else {
+    selectionMark.region = {...selectionRegion};
+    selectionMark.element = selectionBoxElement;
+    markHistory.push(selectionMark);
+    selectNextUnusedColor();
   }
+  selectionBoxElement = null;
 });
 
 function clampPercent(value) {
@@ -108,10 +125,11 @@ function createMarkSvg(mark) {
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("aria-hidden", "true");
 
-  const shape = document.createElementNS(svgNS, mark.tool === "circle" ? "ellipse" : "polyline");
+  // Free Hand is a polygon, so the end of the line joins back to its start.
+  const shape = document.createElementNS(svgNS, mark.tool === "circle" ? "ellipse" : "polygon");
   shape.setAttribute("vector-effect", "non-scaling-stroke");
   shape.setAttribute("stroke", mark.color);
-  shape.setAttribute("fill", mark.tool === "circle" ? markFill(mark.color) : "none");
+  shape.setAttribute("fill", markFill(mark.color));
   svg.appendChild(shape);
 
   drawMarkShape(svg, mark);
@@ -119,7 +137,8 @@ function createMarkSvg(mark) {
 }
 
 // Sizes a mark's SVG shape from its points: the ellipse fits inside the
-// first and last points (like the box), the free hand line joins them all.
+// first and last points (like the box), the free hand shape joins them all
+// and closes back to the first.
 function drawMarkShape(svg, mark) {
   const shape = svg.firstChild;
   const points = mark.points;

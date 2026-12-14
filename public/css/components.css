@@ -10,7 +10,8 @@
 }
 
 /* Free Hand and Circle marks: an SVG over the whole x-ray, drawn in the
-   markup color (set on the shape) at the same line width as the box. */
+   markup color (set on the shape) with the same line width and light fill
+   as the box. */
 .selection-mark {
   position: absolute;
   inset: 0;
@@ -22,7 +23,7 @@
 }
 
 .selection-mark ellipse,
-.selection-mark polyline {
+.selection-mark polygon {
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
