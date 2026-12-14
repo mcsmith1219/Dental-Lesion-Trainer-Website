@@ -54,14 +54,6 @@ const rulerBtn = document.getElementById("rulerBtn");
 const markupColumn = document.getElementById("markupColumn");
 const markupToolButtons = Array.from(document.querySelectorAll("[data-markup-tool]"));
 const markupColorButtons = Array.from(document.querySelectorAll("[data-markup-color]"));
-const viewerControls = document.getElementById("viewerControls");
-const zoomCheckBtn = document.getElementById("zoomCheckBtn");
-const zoomClearBtn = document.getElementById("zoomClearBtn");
-const zoomRulerBtn = document.getElementById("zoomRulerBtn");
-const zoomOverlay = document.getElementById("zoomOverlay");
-const zoomStage = document.getElementById("zoomStage");
-const zoomRow = document.getElementById("zoomRow");
-const zoomCaption = document.getElementById("zoomCaption");
 
 const PART_ONE_INSTRUCTIONS = "Draw around the area on the x-ray where you think the lesion is located";
 
