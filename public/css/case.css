@@ -205,6 +205,16 @@
   pointer-events: none;
 }
 
+/* The AI tutor stays hidden until the case is finished (tutor-locked is
+   removed in completePartTwo). Its grid space is kept, so nothing moves
+   when it fades in. */
+.app-shell.tutor-locked:not(.region-step) .ai-slot {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(34px) scale(0.98);
+  pointer-events: none;
+}
+
 .prompt {
   margin-bottom: 16px;
 }
@@ -354,7 +364,8 @@
 
 @media (max-width: 980px) {
   .app-shell.region-step .question-card,
-  .app-shell.region-step .ai-slot {
+  .app-shell.region-step .ai-slot,
+  .app-shell.tutor-locked .ai-slot {
     display: none;
   }
 

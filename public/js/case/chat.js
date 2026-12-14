@@ -1,5 +1,7 @@
-// AI assistant chat panel.
+// AI assistant chat panel. It stays hidden until the case is finished,
+// then opens with feedback on the student's attempt (startTutorFeedback).
 const CHAT_WELCOME = "Hi, I'm your AI Dental assistant! If you have any questions about this case, feel free to ask!";
+const CHAT_FEEDBACK_PENDING = "Looking over your attempt...";
 
 let chatHistory = [];
 let chatPending = false;
@@ -33,6 +35,52 @@ function setChatPending(pending) {
   chatPending = pending;
   chatInput.disabled = pending;
   chatSendBtn.disabled = pending;
+}
+
+// Called when the case is finished: replaces the welcome with the tutor's
+// feedback on this attempt, which also becomes the start of the
+// conversation so follow-up questions build on it.
+async function startTutorFeedback() {
+  if (activeTestUnit) {
+    return;
+  }
+
+  const sessionId = caseSessionId || await caseSessionPromise.catch(() => null);
+  if (!sessionId) {
+    return;
+  }
+
+  chatHistory = [];
+  chatMessages.innerHTML = "";
+  const bubble = appendChatMessage(CHAT_FEEDBACK_PENDING, "ai");
+  bubble.classList.add("is-pending");
+  setChatPending(true);
+
+  try {
+    const response = await fetch("/api/chat/feedback", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({sessionId})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (caseSessionId !== sessionId || !bubble.isConnected) {
+      return;   // the student moved on to another case
+    }
+    if (!response.ok) {
+      throw new Error(data.error || "The AI tutor couldn't review this attempt.");
+    }
+    bubble.textContent = data.reply;
+    chatHistory.push({role: "assistant", content: data.reply});
+  } catch (error) {
+    bubble.textContent = `${error.message} ${CHAT_WELCOME}`;
+    bubble.classList.add("is-error");
+  } finally {
+    if (caseSessionId === sessionId) {
+      bubble.classList.remove("is-pending");
+      setChatPending(false);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+  }
 }
 
 async function sendChatMessage() {

@@ -59,25 +59,8 @@ function loadSession(sessionId) {
   }
 }
 
-async function getChatReply({sessionId, message, history}) {
-  const session = loadSession(sessionId);
-  const policy = tutorPolicy(session);
-  if (!policy.allowed) {
-    throw new ChatError(403, policy.reason);
-  }
-
-  const context = buildTutorContext(session, policy);
-  if (!context) {
-    throw new ChatError(404, 'Case not found');
-  }
-
-  const image = context.image;
-  const messages = [
-    {role: 'system', content: buildSystemPrompt(policy, context)},
-    ...history.slice(-CHAT_HISTORY_LIMIT),
-    {role: 'user', content: message, ...(image ? {images: [image]} : {})}
-  ];
-
+// Sends messages to the local model and returns its reply text.
+async function askModel(messages) {
   let response;
   try {
     response = await fetch(`${OLLAMA_URL}/api/chat`, {
@@ -102,8 +85,56 @@ async function getChatReply({sessionId, message, history}) {
   if (!reply) {
     throw new ChatError(502, 'The AI model returned an empty reply.');
   }
+  return reply;
+}
 
+// Loads the session, applies the policy and builds the context, or throws.
+function prepare(sessionId) {
+  const session = loadSession(sessionId);
+  const policy = tutorPolicy(session);
+  if (!policy.allowed) {
+    throw new ChatError(403, policy.reason);
+  }
+  const context = buildTutorContext(session, policy);
+  if (!context) {
+    throw new ChatError(404, 'Case not found');
+  }
+  return {policy, context};
+}
+
+function withImage(content, image) {
+  return {role: 'user', content, ...(image ? {images: [image]} : {})};
+}
+
+async function getChatReply({sessionId, message, history}) {
+  const {policy, context} = prepare(sessionId);
+  const reply = await askModel([
+    {role: 'system', content: buildSystemPrompt(policy, context)},
+    ...history.slice(-CHAT_HISTORY_LIMIT),
+    withImage(message, context.image)
+  ]);
   return {reply, stage: policy.stage};
 }
 
-module.exports = {getChatReply, ChatError};
+// The tutor's opening message once a case is finished: feedback written
+// from what the student actually did, before they ask anything.
+const FEEDBACK_REQUEST = [
+  'I just finished this case. Give me feedback on how I did, based on the case context.',
+  'Say what I did well, then where I went wrong (where my box was, or which wrong answers I picked and why they do not fit), and end with one tip for telling this lesion apart next time.',
+  'If I got everything right on the first try, say so briefly and give one tip to go further.',
+  'Speak to me directly. Keep it to three or four short sentences.'
+].join(' ');
+
+async function getCaseFeedback({sessionId}) {
+  const {policy, context} = prepare(sessionId);
+  if (policy.stage !== 'complete') {
+    throw new ChatError(409, 'Finish the case first to get feedback from the AI tutor.');
+  }
+  const reply = await askModel([
+    {role: 'system', content: buildSystemPrompt(policy, context)},
+    withImage(FEEDBACK_REQUEST, context.image)
+  ]);
+  return {reply, stage: policy.stage};
+}
+
+module.exports = {getChatReply, getCaseFeedback, ChatError};

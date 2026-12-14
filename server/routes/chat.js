@@ -1,7 +1,7 @@
 // AI tutor chat API route.
 const express = require('express');
 const {CHAT_MESSAGE_MAX_LENGTH} = require('../config');
-const {getChatReply, ChatError} = require('../services/chat');
+const {getChatReply, getCaseFeedback, ChatError} = require('../services/chat');
 
 const router = express.Router();
 
@@ -44,12 +44,30 @@ router.post('/', async (req, res) => {
 
     res.json({reply, stage});
   } catch (err) {
-    if (err instanceof ChatError) {
-      return res.status(err.status).json({error: err.message});
-    }
-    console.error('Chat error:', err);
-    res.status(500).json({error: 'Failed to get a reply from the AI assistant'});
+    sendChatError(res, err);
   }
 });
+
+// The tutor's opening feedback once the case is finished (409 before then).
+router.post('/feedback', async (req, res) => {
+  const {sessionId} = req.body || {};
+  if (!sessionId) {
+    return res.status(400).json({error: 'Missing sessionId'});
+  }
+
+  try {
+    res.json(await getCaseFeedback({sessionId: String(sessionId)}));
+  } catch (err) {
+    sendChatError(res, err);
+  }
+});
+
+function sendChatError(res, err) {
+  if (err instanceof ChatError) {
+    return res.status(err.status).json({error: err.message});
+  }
+  console.error('Chat error:', err);
+  res.status(500).json({error: 'Failed to get a reply from the AI assistant'});
+}
 
 module.exports = router;

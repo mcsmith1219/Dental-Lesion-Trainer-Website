@@ -61,6 +61,7 @@ function loadCase() {
   });
 
   appShell.classList.add("region-step");
+  appShell.classList.add("tutor-locked");   // the AI tutor appears once the case is finished
   questionCard.setAttribute("aria-hidden", "true");
   showRegionBtn.classList.remove("is-hidden");
   checkRegionBtn.disabled = false;
@@ -311,6 +312,12 @@ function completePartTwo() {
   document.querySelectorAll(".answer-btn").forEach(function (btn) {
     btn.disabled = true;
   });
+
+  // Reveal the AI tutor with feedback on this attempt (not in unit tests).
+  if (!activeTestUnit) {
+    appShell.classList.remove("tutor-locked");
+    startTutorFeedback();
+  }
 }
 
 // "Show Correct Region": asks the server for the answer region. Seeing it

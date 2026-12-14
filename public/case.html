@@ -128,8 +128,8 @@
       <!-- AI chat, its own card on the far right (under the question card on
            narrower screens). The slot is the grid cell; the card inside starts
            at half its height and grows with the conversation up to full height.
-           TODO: only show this once the final part of the case is completed.
-           For now it appears in Part 2 alongside the question card. -->
+           It stays hidden until the case is finished, then opens with
+           feedback on the student's attempt (js/case/chat.js). -->
       <div class="ai-slot" id="aiSlot">
         <aside class="card ai-card" id="aiCard" aria-live="polite">
           <h4>Ask the AI</h4>
