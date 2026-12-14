@@ -114,6 +114,7 @@ function clearSelection() {
     selectionBoxElement = null;
   }
   selectionRegion = null;
+  selectionMark = null;
 }
 
 // Part 1: the server grades the box and returns the answer region once
@@ -135,6 +136,7 @@ async function checkRegion() {
   }
 
   const selection = {...selectionRegion};
+  const mark = selectionMark;   // its shape, for the result pop-up; only the box is graded
   let result;
   gradingInProgress = true;
   checkRegionBtn.disabled = true;
@@ -162,7 +164,7 @@ async function checkRegion() {
     showResultPopup({
       correct: result.correct,
       message: "Here's where the lesion is.",
-      xray: {src: image.src, region: revealedRegion, selection},
+      xray: {src: image.src, region: revealedRegion, selection, mark},
       onContinue: function () {
         shrinkXray();
         unlockQuestionPanel();

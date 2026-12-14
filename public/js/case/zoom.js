@@ -24,7 +24,9 @@ function updateZoomCaption() {
   if (rulerActive) {
     zoomCaption.textContent = "Ruler on: click two points on the x-ray to measure between them.";
   } else if (!questionUnlocked) {
-    zoomCaption.textContent = "Drag to draw a box around the most likely lesion, then press Check.";
+    const shapes = {freehand: "a line", box: "a box", circle: "a circle"};
+    const shape = typeof activeTool !== "undefined" && shapes[activeTool] ? shapes[activeTool] : "a box";
+    zoomCaption.textContent = `Drag to draw ${shape} around the most likely lesion, then press Check.`;
   } else {
     zoomCaption.textContent = "Shrink the x-ray to answer the question.";
   }

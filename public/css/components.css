@@ -9,6 +9,25 @@
   z-index: 3;
 }
 
+/* Free Hand and Circle marks: an SVG over the whole x-ray, drawn in the
+   markup color (set on the shape) at the same line width as the box. */
+.selection-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.selection-mark ellipse,
+.selection-mark polyline {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* The lesion's location, once revealed: a solid red outline with a light
    red fill. */
 .correct-box {

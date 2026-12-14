@@ -70,6 +70,7 @@
     box.style.height = `${region.height}%`;
     box.style.display = "block";
     frame.appendChild(box);
+    return box;
   }
 
   function renderXray(xray) {
@@ -93,13 +94,25 @@
     if (xray.region) {
       placeBox(frame, "correct-box", xray.region);
     }
-    if (xray.selection) {
-      placeBox(frame, "selection-box", xray.selection);
+    // A Free Hand or Circle mark is drawn in its own shape and color; a box
+    // (or a mark without shape details) is drawn as the graded box.
+    const mark = xray.mark;
+    if (mark && mark.tool !== "box" && typeof createMarkSvg === "function") {
+      frame.appendChild(createMarkSvg(mark));
+    } else if (xray.selection) {
+      const box = placeBox(frame, "selection-box", xray.selection);
+      if (mark && mark.color && typeof markFill === "function") {
+        box.style.borderColor = mark.color;
+        box.style.backgroundColor = markFill(mark.color);
+      }
     }
 
     legend.innerHTML = '<span class="legend-item"><span class="legend-swatch is-correct"></span>Lesion location</span>';
     if (xray.selection) {
       legend.innerHTML += '<span class="legend-item"><span class="legend-swatch is-selection"></span>Your mark</span>';
+      if (mark && mark.color) {
+        legend.lastElementChild.firstElementChild.style.borderColor = mark.color;
+      }
     }
   }
 

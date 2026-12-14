@@ -1,4 +1,8 @@
-// Selection box and ruler tools on the x-ray.
+// Drawing (Box, Circle, Free Hand) and ruler tools on the x-ray.
+//
+// The student draws one mark at a time with the tool picked in the markup
+// column. Whatever its shape, the box around it (selectionRegion) is what
+// gets sent to the server for grading.
 ["mousedown", "click"].forEach(function (eventName) {
   viewerControls.addEventListener(eventName, function (event) {
     event.stopPropagation();
@@ -32,9 +36,16 @@ xrayViewer.addEventListener("mousedown", function (event) {
 
   isDraggingSelection = true;
   dragStartPoint = {x: xPercent, y: yPercent};
+  selectionMark = {tool: activeTool, color: markColor, points: [dragStartPoint]};
 
-  selectionBoxElement = document.createElement("div");
-  selectionBoxElement.className = "selection-box";
+  if (activeTool === "box") {
+    selectionBoxElement = document.createElement("div");
+    selectionBoxElement.className = "selection-box";
+    selectionBoxElement.style.borderColor = markColor;
+    selectionBoxElement.style.backgroundColor = markFill(markColor);
+  } else {
+    selectionBoxElement = createMarkSvg(selectionMark);
+  }
   xrayViewer.appendChild(selectionBoxElement);
 
   updateSelectionBox(xPercent, yPercent);
@@ -68,13 +79,90 @@ function clampPercent(value) {
   return Math.min(100, Math.max(0, value));
 }
 
+// The light fill under a mark: its line color at 14% opacity.
+function markFill(color) {
+  const hex = String(color).replace("#", "");
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, 0.14)`;
+}
+
+// The smallest box around a set of points; this is what gets graded.
+function boundingRegion(points) {
+  const xs = points.map(function (point) { return point.x; });
+  const ys = points.map(function (point) { return point.y; });
+  const x = Math.min.apply(null, xs);
+  const y = Math.min.apply(null, ys);
+  return {x: x, y: y, width: Math.max.apply(null, xs) - x, height: Math.max.apply(null, ys) - y};
+}
+
+// Builds the SVG for a Free Hand or Circle mark. Coordinates are percentages
+// of the x-ray, so the mark stays in place at any zoom. Also used by the
+// result pop-up to show the student's mark.
+function createMarkSvg(mark) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "selection-mark");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+
+  const shape = document.createElementNS(svgNS, mark.tool === "circle" ? "ellipse" : "polyline");
+  shape.setAttribute("vector-effect", "non-scaling-stroke");
+  shape.setAttribute("stroke", mark.color);
+  shape.setAttribute("fill", mark.tool === "circle" ? markFill(mark.color) : "none");
+  svg.appendChild(shape);
+
+  drawMarkShape(svg, mark);
+  return svg;
+}
+
+// Sizes a mark's SVG shape from its points: the ellipse fits inside the
+// first and last points (like the box), the free hand line joins them all.
+function drawMarkShape(svg, mark) {
+  const shape = svg.firstChild;
+  const points = mark.points;
+
+  if (mark.tool === "circle") {
+    const region = boundingRegion([points[0], points[points.length - 1]]);
+    shape.setAttribute("cx", region.x + region.width / 2);
+    shape.setAttribute("cy", region.y + region.height / 2);
+    shape.setAttribute("rx", region.width / 2);
+    shape.setAttribute("ry", region.height / 2);
+  } else {
+    shape.setAttribute("points", points.map(function (point) {
+      return `${point.x},${point.y}`;
+    }).join(" "));
+  }
+}
+
 function updateSelectionBox(currentX, currentY) {
+  const tool = selectionMark ? selectionMark.tool : "box";
+
+  if (tool === "freehand") {
+    const points = selectionMark.points;
+    const last = points[points.length - 1];
+    if (Math.abs(currentX - last.x) + Math.abs(currentY - last.y) >= 0.2) {
+      points.push({x: currentX, y: currentY});
+    }
+    selectionRegion = boundingRegion(points);
+    drawMarkShape(selectionBoxElement, selectionMark);
+    return;
+  }
+
   const x = Math.min(dragStartPoint.x, currentX);
   const y = Math.min(dragStartPoint.y, currentY);
   const width = Math.abs(currentX - dragStartPoint.x);
   const height = Math.abs(currentY - dragStartPoint.y);
 
   selectionRegion = {x: x, y: y, width: width, height: height};
+
+  if (tool === "circle") {
+    selectionMark.points = [dragStartPoint, {x: currentX, y: currentY}];
+    drawMarkShape(selectionBoxElement, selectionMark);
+    return;
+  }
 
   selectionBoxElement.style.left = `${x}%`;
   selectionBoxElement.style.top = `${y}%`;

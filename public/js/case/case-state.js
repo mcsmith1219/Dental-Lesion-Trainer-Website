@@ -3,6 +3,8 @@ let currentCaseIndex = 0;
 let selectedAnswer = null;
 let selectionRegion = null;
 let selectionBoxElement = null;
+// The drawn mark's shape: {tool, color, points}. selectionRegion is its bounding box.
+let selectionMark = null;
 let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;

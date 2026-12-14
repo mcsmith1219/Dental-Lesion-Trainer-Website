@@ -1,11 +1,11 @@
 // Markup column beside the x-ray: drawing tools, ruler, undo/redo and colors.
 //
-// UI only for now. Free Hand, Box and Circle all draw the same selection box
-// (see xray-tools.js); picking one just shows it as the active tool. The
-// colors show which one is selected but don't change the box yet, and Undo
-// and Redo stay disabled until their drawing logic is built.
+// Free Hand draws a line, Box a rectangle and Circle an ellipse (see
+// xray-tools.js). New marks use the selected line color. Whatever the shape,
+// its bounding box is what gets graded. Undo and Redo stay disabled until
+// their logic is built.
 let activeTool = "box";       // "freehand" | "box" | "circle"
-let markColor = "#FEC923";    // yellow, the selection box's color
+let markColor = "#FEC923";    // yellow, the default mark color
 
 function selectTool(tool) {
   activeTool = tool;
@@ -14,6 +14,7 @@ function selectTool(tool) {
   } else {
     updateMarkupControls();
   }
+  updateZoomCaption();
 }
 
 function selectColor(color) {
@@ -44,8 +45,8 @@ function updateMarkupControls() {
   rulerBtn.setAttribute("aria-pressed", String(rulerActive));
 }
 
-// Clear All removes the selection box and the ruler measurement. Once Part 1
-// is answered the box is the graded answer and stays (clearSelection does
+// Clear All removes the mark and the ruler measurement. Once Part 1 is
+// answered the mark is the graded answer and stays (clearSelection does
 // nothing then), so only the ruler is cleared.
 function clearAll() {
   clearMarkings();
