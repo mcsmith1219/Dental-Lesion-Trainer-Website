@@ -33,8 +33,6 @@ function loadCase() {
   const currentCase = cases[currentCaseIndex];
   const label = questionLabel(currentCase);
 
-  shrinkXray();
-
   caseTitle.textContent = `${label}, Part 1: Locate Lesion`;
   partOneSubtext.textContent = PART_ONE_INSTRUCTIONS;
   difficultyBadge.textContent = currentCase.difficulty;
@@ -66,7 +64,6 @@ function loadCase() {
   clearRuler();
   hideCorrectRegion();
   hideFeedback();
-  updateZoomTools();
   renderAnswers(currentCase.choices);
   resetChat();
 }
@@ -147,7 +144,6 @@ function checkRegion() {
 
   if (!selectionRegion) {
     partOneSubtext.textContent = PART_ONE_INSTRUCTIONS;
-    flashZoomCaption();
     return false;
   }
 
@@ -166,7 +162,6 @@ function checkRegion() {
       message: "Here's where the lesion is.",
       xray: xrayAnswer,
       onContinue: function () {
-        shrinkXray();
         unlockQuestionPanel();
       }
     });
@@ -182,7 +177,6 @@ function checkRegion() {
       message: "Here's where the lesion is.",
       xray: xrayAnswer,
       onContinue: function () {
-        shrinkXray();
         unlockQuestionPanel();
       }
     });
@@ -190,22 +184,11 @@ function checkRegion() {
     const guessesLeft = 3 - incorrectRegionGuesses;
     showResultPopup({
       correct: false,
-      message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`,
-      onContinue: shrinkXray
+      message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`
     });
   }
 
   return false;
-}
-
-function flashZoomCaption() {
-  if (!isZoomed) {
-    return;
-  }
-  updateZoomCaption();
-  zoomCaption.classList.remove("is-flashing");
-  void zoomCaption.offsetWidth;
-  zoomCaption.classList.add("is-flashing");
 }
 
 function unlockQuestionPanel() {
@@ -216,9 +199,7 @@ function unlockQuestionPanel() {
   questionUnlocked = true;
   checkRegionBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
-  updateZoomTools();
   updateMarkupControls();
-  updateZoomCaption();
 
   showCorrectRegion();
   questionPrompt.textContent = "Now, identify the lesion.";
