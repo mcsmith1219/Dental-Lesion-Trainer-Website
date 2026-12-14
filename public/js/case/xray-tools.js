@@ -14,7 +14,7 @@ xrayViewer.addEventListener("click", function (event) {
     return;
   }
 
-  const rect = xrayViewer.getBoundingClientRect();
+  const rect = viewerContent.getBoundingClientRect();
   const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
   const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
 
@@ -45,7 +45,7 @@ xrayViewer.addEventListener("mousedown", function (event) {
     return;
   }
 
-  const rect = xrayViewer.getBoundingClientRect();
+  const rect = viewerContent.getBoundingClientRect();
   const xPercent = clampPercent(((event.clientX - rect.left) / rect.width) * 100);
   const yPercent = clampPercent(((event.clientY - rect.top) / rect.height) * 100);
 
@@ -55,7 +55,7 @@ xrayViewer.addEventListener("mousedown", function (event) {
   selectionMark = {tool: activeTool, color: markColor, points: [dragStartPoint]};
 
   selectionBoxElement = createMarkElement(selectionMark, true);
-  xrayViewer.appendChild(selectionBoxElement);
+  viewerContent.appendChild(selectionBoxElement);
 
   updateSelectionBox(xPercent, yPercent);
 });
@@ -65,7 +65,7 @@ document.addEventListener("mousemove", function (event) {
     return;
   }
 
-  const rect = xrayViewer.getBoundingClientRect();
+  const rect = viewerContent.getBoundingClientRect();
   const xPercent = clampPercent(((event.clientX - rect.left) / rect.width) * 100);
   const yPercent = clampPercent(((event.clientY - rect.top) / rect.height) * 100);
 
@@ -254,7 +254,7 @@ function addRulerPoint(xPercent, yPercent) {
   dot.className = "ruler-point";
   dot.style.left = `${xPercent}%`;
   dot.style.top = `${yPercent}%`;
-  xrayViewer.appendChild(dot);
+  viewerContent.appendChild(dot);
   rulerElements.push(dot);
 
   if (rulerPoints.length === 2) {
@@ -280,7 +280,7 @@ function drawRulerLine() {
   line.setAttribute("vector-effect", "non-scaling-stroke");
   svg.appendChild(line);
 
-  xrayViewer.appendChild(svg);
+  viewerContent.appendChild(svg);
   rulerElements.push(svg);
 
   const imageWidth = image.naturalWidth || xrayViewer.clientWidth;
@@ -299,7 +299,7 @@ function drawRulerLine() {
   label.textContent = mmPerPixel
     ? `${(distancePx * mmPerPixel).toFixed(1)} mm`
     : `${Math.round(distancePx)} px`;
-  xrayViewer.appendChild(label);
+  viewerContent.appendChild(label);
   rulerElements.push(label);
 }
 

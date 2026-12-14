@@ -1,215 +1,217 @@
-// Magnifier (Issue #12): a round lens that follows the pointer over the
-// x-ray and shows that spot enlarged, so fine detail can be inspected
-// without opening the enlarged view. Scroll the mouse wheel, or press + and
-// -, to change how much it enlarges.
+// Magnifier (Issue #12): zooms the whole x-ray where the student points, so
+// fine detail can be inspected without opening the enlarged view.
 //
-// The lens shows a copy of the x-ray and everything on it (marks, the
-// lesion outline, ruler) with the current brightness and contrast. It's a
-// viewing tool: while it's on, presses on the x-ray don't draw or place
-// ruler points. Picking a drawing tool or the Ruler turns it off. It stays
-// usable in Part 2, and works in the enlarged view because the lens lives
-// inside the x-ray viewer, which moves there.
+// With the Magnifier button on, scroll over the x-ray to zoom in and out
+// around the pointer (100% to 500%); the level shows in the corner. While
+// zoomed in, hold Space and drag, or drag with the middle mouse button, to
+// move around. + and - zoom from the keyboard and 0 goes back to 100%.
+// Turning the Magnifier off goes back to 100%.
+//
+// Drawing, the ruler and the brightness/contrast sliders keep working at
+// any zoom: marks and ruler points are placed against the zoomed layer
+// (viewerContent), so they land under the pointer and grading gets the same
+// positions as at 100%. It works in Part 2 and in the enlarged view too.
+// Zoom also resets when the x-ray is enlarged or shrunk and when a new case
+// loads.
 const magnifierBtn = document.getElementById("magnifierBtn");
 
-const MAGNIFIER_LEVELS = [1.5, 2, 2.5, 3, 4, 5, 6];
-const MAGNIFIER_DEFAULT_LEVEL = 2;  // index into MAGNIFIER_LEVELS (2.5x)
+const VIEW_ZOOM_MIN = 1;
+const VIEW_ZOOM_MAX = 5;
+const VIEW_ZOOM_STEP = 1.2;   // each wheel notch zooms by 20%
 
 let magnifierActive = false;
-let magnifierLevelIndex = MAGNIFIER_DEFAULT_LEVEL;
-let magnifierPointer = null;        // last pointer spot, in px inside the x-ray
-let magnifierImageCopy = null;
+let viewZoom = 1;
+let viewPan = {x: 0, y: 0};   // px, applied before the scale
+let viewPanDrag = null;       // {startX, startY, panX, panY, moved} while dragging
+let spaceHeld = false;
 
-const magnifierLens = document.createElement("div");
-magnifierLens.className = "magnifier-lens";
-magnifierLens.setAttribute("aria-hidden", "true");
-magnifierLens.hidden = true;
-const magnifierContent = document.createElement("div");
-magnifierContent.className = "magnifier-content";
-const magnifierLevelLabel = document.createElement("span");
-magnifierLevelLabel.className = "magnifier-level";
-magnifierLens.append(magnifierContent, magnifierLevelLabel);
-xrayViewer.appendChild(magnifierLens);
+const viewZoomLevel = document.createElement("span");
+viewZoomLevel.className = "viewer-zoom-level";
+viewZoomLevel.setAttribute("aria-live", "polite");
+viewZoomLevel.hidden = true;
+xrayViewer.appendChild(viewZoomLevel);
 
-function magnifierLevel() {
-  return MAGNIFIER_LEVELS[magnifierLevelIndex];
+// Whether scrolling over the x-ray zooms it right now.
+function isViewZoomEnabled() {
+  return magnifierActive;
 }
 
-// Copies the x-ray and its overlays into the lens. Done each time the
-// pointer enters the x-ray, so the copy matches the current case and marks.
-function refreshMagnifierContent() {
-  const copies = [];
-  Array.from(xrayViewer.children).forEach(function (child) {
-    if (child === magnifierLens || child === viewerControls) {
-      return;
-    }
-    const copy = child.cloneNode(true);
-    copy.removeAttribute("id");
-    copy.querySelectorAll("[id]").forEach(function (el) {
-      el.removeAttribute("id");
-    });
-    copies.push(copy);
-  });
-  magnifierContent.replaceChildren(...copies);
-  magnifierImageCopy = magnifierContent.querySelector("img");
+function isViewZoomReady() {
+  return isViewZoomEnabled() && !(typeof isResultPopupOpen === "function" && isResultPopupOpen());
 }
 
-function hideMagnifierLens() {
-  magnifierLens.hidden = true;
-}
-
-function updateMagnifierLens() {
-  if (!magnifierActive || !magnifierPointer ||
-      (typeof isResultPopupOpen === "function" && isResultPopupOpen())) {
-    hideMagnifierLens();
-    return;
-  }
-
+// Keeps the zoomed x-ray covering the whole viewer, so no empty edge shows.
+function clampViewPan() {
   const width = xrayViewer.clientWidth;
   const height = xrayViewer.clientHeight;
-  const zoom = magnifierLevel();
-  const lensSize = magnifierLens.offsetWidth || 170;
-  const half = lensSize / 2;
-  const {x, y} = magnifierPointer;
-
-  magnifierLens.hidden = false;
-  magnifierLens.style.left = `${x - half}px`;
-  magnifierLens.style.top = `${y - half}px`;
-  magnifierContent.style.width = `${width}px`;
-  magnifierContent.style.height = `${height}px`;
-  magnifierContent.style.transform = `translate(${half - x * zoom}px, ${half - y * zoom}px) scale(${zoom})`;
-  if (magnifierImageCopy) {
-    // Same look as the x-ray, including the brightness/contrast sliders.
-    magnifierImageCopy.style.filter = window.getComputedStyle(image).filter;
-  }
-  magnifierLevelLabel.textContent = `${zoom}\u00d7`;
+  viewPan.x = Math.min(0, Math.max(width - width * viewZoom, viewPan.x));
+  viewPan.y = Math.min(0, Math.max(height - height * viewZoom, viewPan.y));
 }
 
-const MAGNIFIER_CAPTION = "Magnifier on: move over the x-ray to look closer. Scroll, or press + and -, to zoom.";
+function applyViewZoom() {
+  clampViewPan();
+  viewerContent.style.setProperty("--view-zoom", String(viewZoom));
+  viewerContent.style.setProperty("--view-x", `${viewPan.x}px`);
+  viewerContent.style.setProperty("--view-y", `${viewPan.y}px`);
+  xrayViewer.classList.toggle("is-view-zoomed", viewZoom > VIEW_ZOOM_MIN + 0.001);
+  viewZoomLevel.hidden = !isViewZoomEnabled();
+  viewZoomLevel.textContent = `${Math.round(viewZoom * 100)}%`;
+}
+
+// Zooms to `nextZoom`, keeping the spot at (clientX, clientY) under the
+// pointer. Without a point, zooms around the middle of the x-ray.
+function setViewZoom(nextZoom, clientX, clientY) {
+  const zoom = Math.min(VIEW_ZOOM_MAX, Math.max(VIEW_ZOOM_MIN, nextZoom));
+  const rect = xrayViewer.getBoundingClientRect();
+  const x = (clientX === undefined ? rect.left + rect.width / 2 : clientX) - rect.left - xrayViewer.clientLeft;
+  const y = (clientY === undefined ? rect.top + rect.height / 2 : clientY) - rect.top - xrayViewer.clientTop;
+
+  // The spot on the unzoomed x-ray under the pointer now stays under it.
+  const contentX = (x - viewPan.x) / viewZoom;
+  const contentY = (y - viewPan.y) / viewZoom;
+  viewPan.x = x - contentX * zoom;
+  viewPan.y = y - contentY * zoom;
+  viewZoom = zoom;
+  applyViewZoom();
+}
+
+function resetViewZoom() {
+  viewZoom = VIEW_ZOOM_MIN;
+  viewPan = {x: 0, y: 0};
+  viewPanDrag = null;
+  xrayViewer.classList.remove("is-view-panning");
+  applyViewZoom();
+}
 
 function setMagnifierActive(active) {
   magnifierActive = active;
   magnifierBtn.classList.toggle("is-active", active);
   magnifierBtn.setAttribute("aria-pressed", String(active));
-  xrayViewer.classList.toggle("is-magnifying", active);
-
-  if (active) {
-    if (rulerActive) {
-      setRulerActive(false);
-    }
-    // While magnifying, no drawing tool is in use, so none is shown as picked.
-    markupToolButtons.forEach(function (button) {
-      button.classList.remove("is-active");
-    });
-    zoomCaption.textContent = MAGNIFIER_CAPTION;
-    refreshMagnifierContent();
-  } else {
-    magnifierPointer = null;
-    hideMagnifierLens();
-    updateMarkupControlsWithoutMagnifier();
-    updateZoomCaption();
+  if (!active) {
+    spaceHeld = false;
+    xrayViewer.classList.remove("is-pan-ready");
   }
+  resetViewZoom();
 }
-
-function changeMagnifierLevel(step) {
-  magnifierLevelIndex = Math.min(MAGNIFIER_LEVELS.length - 1, Math.max(0, magnifierLevelIndex + step));
-  updateMagnifierLens();
-}
-
-// The enlarged view rewrites its caption for the drawing tools (for example
-// when it opens); keep the magnifier's caption while the magnifier is on.
-new MutationObserver(function () {
-  if (magnifierActive && zoomCaption.textContent !== MAGNIFIER_CAPTION) {
-    zoomCaption.textContent = MAGNIFIER_CAPTION;
-  }
-}).observe(zoomCaption, {childList: true, characterData: true, subtree: true});
-
-// Other code refreshes the markup buttons (for example when a color is
-// picked); while magnifying, keep the drawing tools shown as not in use.
-const updateMarkupControlsWithoutMagnifier = updateMarkupControls;
-updateMarkupControls = function () {
-  updateMarkupControlsWithoutMagnifier();
-  if (magnifierActive) {
-    markupToolButtons.forEach(function (button) {
-      button.classList.remove("is-active");
-    });
-  }
-};
 
 magnifierBtn.addEventListener("click", function () {
   setMagnifierActive(!magnifierActive);
 });
 
-// Picking a drawing tool or the Ruler means the student wants to mark the
-// x-ray again, so the magnifier turns off.
-markupToolButtons.concat([rulerBtn, zoomRulerBtn]).forEach(function (button) {
-  button.addEventListener("click", function () {
-    if (magnifierActive) {
-      setMagnifierActive(false);
-    }
-  });
-});
-
-xrayViewer.addEventListener("pointerenter", function () {
-  if (magnifierActive) {
-    refreshMagnifierContent();
-  }
-});
-
-xrayViewer.addEventListener("pointermove", function (event) {
-  if (!magnifierActive) {
-    return;
-  }
-  if (viewerControls.contains(event.target)) {
-    magnifierPointer = null;
-    hideMagnifierLens();
-    return;
-  }
-  const rect = xrayViewer.getBoundingClientRect();
-  magnifierPointer = {
-    x: event.clientX - rect.left - xrayViewer.clientLeft,
-    y: event.clientY - rect.top - xrayViewer.clientTop
-  };
-  updateMagnifierLens();
-});
-
-xrayViewer.addEventListener("pointerleave", function () {
-  magnifierPointer = null;
-  hideMagnifierLens();
-});
-
 xrayViewer.addEventListener("wheel", function (event) {
-  if (!magnifierActive || viewerControls.contains(event.target)) {
+  if (!isViewZoomReady() || viewerControls.contains(event.target)) {
     return;
   }
   event.preventDefault();
-  changeMagnifierLevel(event.deltaY < 0 ? 1 : -1);
+  const steps = Math.max(-3, Math.min(3, -event.deltaY / 100)) || (event.deltaY < 0 ? 1 : -1);
+  setViewZoom(viewZoom * Math.pow(VIEW_ZOOM_STEP, steps), event.clientX, event.clientY);
 }, {passive: false});
 
-// While magnifying, presses on the x-ray don't reach the drawing and ruler
-// code (they listen on the x-ray itself, after this capture listener).
-// The buttons on the x-ray still work.
-["pointerdown", "mousedown", "click"].forEach(function (eventName) {
-  document.addEventListener(eventName, function (event) {
-    if (magnifierActive && xrayViewer.contains(event.target) && !viewerControls.contains(event.target)) {
-      event.stopPropagation();
-    }
-  }, true);
+// Panning: Space + drag, or middle-button drag. This runs before the
+// drawing and ruler code, so a pan never draws or places a ruler point.
+xrayViewer.addEventListener("mousedown", function (event) {
+  if (!isViewZoomReady() || viewZoom <= VIEW_ZOOM_MIN || viewerControls.contains(event.target)) {
+    return;
+  }
+  if (!(event.button === 1 || (spaceHeld && event.button === 0))) {
+    return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  viewPanDrag = {startX: event.clientX, startY: event.clientY, panX: viewPan.x, panY: viewPan.y, moved: false};
+  xrayViewer.classList.add("is-view-panning");
+}, true);
+
+document.addEventListener("mousemove", function (event) {
+  if (!viewPanDrag) {
+    return;
+  }
+  const dx = event.clientX - viewPanDrag.startX;
+  const dy = event.clientY - viewPanDrag.startY;
+  if (Math.abs(dx) + Math.abs(dy) > 2) {
+    viewPanDrag.moved = true;
+  }
+  viewPan.x = viewPanDrag.panX + dx;
+  viewPan.y = viewPanDrag.panY + dy;
+  applyViewZoom();
 });
 
-// + and - zoom in and out while the magnifier is on (not while typing).
-document.addEventListener("keydown", function (event) {
-  if (!magnifierActive || event.ctrlKey || event.metaKey || event.altKey) {
+document.addEventListener("mouseup", function () {
+  if (!viewPanDrag) {
     return;
   }
-  const target = event.target;
-  if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
-    return;
-  }
-  if (event.key === "+" || event.key === "=") {
-    event.preventDefault();
-    changeMagnifierLevel(1);
-  } else if (event.key === "-" || event.key === "_") {
-    event.preventDefault();
-    changeMagnifierLevel(-1);
+  const moved = viewPanDrag.moved;
+  viewPanDrag = null;
+  xrayViewer.classList.remove("is-view-panning");
+  if (moved) {
+    // The click that ends a pan shouldn't also place a ruler point. That
+    // click comes right after this mouseup, so the blocker only lasts a moment.
+    const blockClick = function (event) {
+      event.stopImmediatePropagation();
+    };
+    xrayViewer.addEventListener("click", blockClick, true);
+    setTimeout(function () {
+      xrayViewer.removeEventListener("click", blockClick, true);
+    }, 0);
   }
 });
+
+// Some browsers open an auto-scroll icon on a middle click; not here.
+xrayViewer.addEventListener("auxclick", function (event) {
+  if (event.button === 1 && isViewZoomEnabled()) {
+    event.preventDefault();
+  }
+});
+
+function isTyping(target) {
+  return target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
+document.addEventListener("keydown", function (event) {
+  if (!isViewZoomReady() || isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (event.key === " ") {
+    event.preventDefault();   // no page scroll or button press while panning
+    if (!spaceHeld && viewZoom > VIEW_ZOOM_MIN) {
+      spaceHeld = true;
+      xrayViewer.classList.add("is-pan-ready");
+    }
+  } else if (event.key === "+" || event.key === "=") {
+    event.preventDefault();
+    setViewZoom(viewZoom * VIEW_ZOOM_STEP);
+  } else if (event.key === "-" || event.key === "_") {
+    event.preventDefault();
+    setViewZoom(viewZoom / VIEW_ZOOM_STEP);
+  } else if (event.key === "0") {
+    event.preventDefault();
+    resetViewZoom();
+  }
+});
+
+document.addEventListener("keyup", function (event) {
+  if (event.key === " ") {
+    spaceHeld = false;
+    xrayViewer.classList.remove("is-pan-ready");
+  }
+});
+
+window.addEventListener("blur", function () {
+  spaceHeld = false;
+  xrayViewer.classList.remove("is-pan-ready");
+});
+
+// Back to 100% when the x-ray is enlarged or shrunk (zoom.js toggles
+// "is-zoomed", which changes the viewer's size) and when a new case loads.
+let wasEnlarged = xrayViewer.classList.contains("is-zoomed");
+new MutationObserver(function () {
+  const enlarged = xrayViewer.classList.contains("is-zoomed");
+  if (enlarged !== wasEnlarged) {
+    wasEnlarged = enlarged;
+    resetViewZoom();
+  }
+}).observe(xrayViewer, {attributes: true, attributeFilter: ["class"]});
+image.addEventListener("load", resetViewZoom);
+window.addEventListener("resize", applyViewZoom);
+
+applyViewZoom();

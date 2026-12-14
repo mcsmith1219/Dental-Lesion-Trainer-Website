@@ -166,7 +166,62 @@
   user-select: none;
 }
 
-.viewer > img {
+/* The x-ray and its marks. --view-zoom, --view-x and --view-y are set by
+   the Magnifier's zoom (js/case/magnifier.js). */
+.viewer-content {
+  position: relative;
+  transform-origin: 0 0;
+  transform: translate(var(--view-x, 0px), var(--view-y, 0px)) scale(var(--view-zoom, 1));
+}
+
+/* Keep marks, the lesion outline and the ruler the same size on screen
+   while zoomed, so they don't grow thick and cover the x-ray. */
+.viewer-content > .selection-box,
+.viewer-content > .correct-box {
+  border-width: calc(2.6px / var(--view-zoom, 1));
+}
+
+.viewer-content > .ruler-point {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--view-zoom, 1)));
+}
+
+.viewer-content > .ruler-label {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--view-zoom, 1))) translateY(-14px);
+}
+
+.viewer.is-view-zoomed {
+  cursor: crosshair;
+}
+
+.viewer.is-view-panning,
+.viewer.is-pan-ready {
+  cursor: grab;
+}
+
+.viewer.is-view-panning {
+  cursor: grabbing;
+}
+
+.viewer-zoom-level {
+  position: absolute;
+  z-index: 8;
+  left: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.viewer-zoom-level[hidden] {
+  display: none;
+}
+
+.viewer-content > img {
   display: block;
   width: 100%;
   height: auto;
@@ -780,97 +835,6 @@ body.zoom-open {
 
 .image-adjust-reset {
   justify-content: center;
-}
-
-/* ---------- Magnifier ---------- */
-
-/* A round lens that follows the pointer over the x-ray and shows it
-   enlarged (js/case/magnifier.js). Above the marks and ruler, below the
-   buttons on the x-ray. */
-.magnifier-lens {
-  position: absolute;
-  z-index: 7;
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #000000;
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.7), 0 12px 30px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-
-.magnifier-lens[hidden] {
-  display: none;
-}
-
-/* A copy of the x-ray and everything drawn on it, scaled up and moved so
-   the spot under the pointer sits in the middle of the lens. */
-.magnifier-content {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-}
-
-.magnifier-content > img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* Small crosshair marking the exact spot under the pointer. */
-.magnifier-lens::before,
-.magnifier-lens::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 50%;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
-  transform: translate(-50%, -50%);
-}
-
-.magnifier-lens::before {
-  width: 14px;
-  height: 1px;
-}
-
-.magnifier-lens::after {
-  width: 1px;
-  height: 14px;
-}
-
-.magnifier-level {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.78);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The lens is the pointer while the magnifier is on. */
-.viewer.is-magnifying {
-  cursor: none;
-}
-
-.viewer.is-magnifying .viewer-controls {
-  cursor: default;
-}
-
-@media (max-width: 760px) {
-  .magnifier-lens {
-    width: 130px;
-    height: 130px;
-  }
 }
 
 .markup-colors {

@@ -42,8 +42,13 @@
         <hr class="case-rule" />
 
         <div class="viewer" id="xrayViewer">
-          <img id="xrayImage" alt="Dental x-ray training case" src="images/cases/bw-caries.png" />
-          <div class="correct-box" id="correctBox"></div>
+          <!-- The x-ray and everything drawn on it. The Magnifier zooms this
+               layer (js/case/magnifier.js); the buttons stay outside it so
+               they don't zoom. -->
+          <div class="viewer-content" id="viewerContent">
+            <img id="xrayImage" alt="Dental x-ray training case" src="images/cases/bw-caries.png" />
+            <div class="correct-box" id="correctBox"></div>
+          </div>
           <div class="viewer-controls" id="viewerControls">
             <button class="viewer-tool" id="zoomToggleBtn" type="button" aria-label="Enlarge x-ray" title="Enlarge x-ray">
               <img id="zoomToggleIcon" src="images/icons/enlarge-icon.png" alt="" />
@@ -92,7 +97,7 @@
             <button class="markup-tool" id="rulerBtn" type="button" aria-pressed="false" title="Ruler">
               <img src="images/icons/ruler-icon.png" alt="" />Ruler
             </button>
-            <button class="markup-tool" id="magnifierBtn" type="button" aria-pressed="false" title="Magnifier: move over the x-ray to look closer. Scroll, or press + and -, to change how much it enlarges.">
+            <button class="markup-tool" id="magnifierBtn" type="button" aria-pressed="false" title="Magnifier: scroll over the x-ray to zoom in and out where you point. Hold Space and drag, or drag with the wheel button, to move around.">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /><path d="M10.5 8v5M8 10.5h5" /></svg>Magnifier
             </button>
             <div class="markup-divider"></div>

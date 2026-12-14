@@ -124,7 +124,7 @@ function applyMarkupState(state) {
   markHistory = state.marks.map(function (saved) {
     const mark = {tool: saved.tool, color: saved.color, points: saved.points.slice(), region: {...saved.region}};
     mark.element = createMarkElement(mark);
-    xrayViewer.appendChild(mark.element);
+    viewerContent.appendChild(mark.element);
     return mark;
   });
   const latest = markHistory[markHistory.length - 1] || null;
