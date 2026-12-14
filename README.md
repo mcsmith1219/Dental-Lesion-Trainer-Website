@@ -63,7 +63,6 @@ Dental-Lesion-Trainer-Website/
 │   │   │   ├── case-state.js     # Shared page state and element lookups
 │   │   │   ├── xray-tools.js     # Selection box and ruler
 │   │   │   ├── markup.js         # Markup column: tool, color and ruler buttons (UI only for now)
-│   │   │   ├── zoom.js           # Enlarge/shrink the x-ray
 │   │   │   ├── case-flow.js      # Part 1/Part 2, next case, practice and tests
 │   │   │   ├── chat.js           # AI assistant chat panel (talks to /api/chat)
 │   │   │   └── main.js           # Startup; must load last
