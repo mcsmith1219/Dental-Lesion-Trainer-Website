@@ -39,7 +39,7 @@ function magnifierLevel() {
 function refreshMagnifierContent() {
   const copies = [];
   Array.from(xrayViewer.children).forEach(function (child) {
-    if (child === magnifierLens || child === viewerControls) {
+    if (child === magnifierLens || child === viewerControls || child.classList.contains("viewer-zoom-level")) {
       return;
     }
     const copy = child.cloneNode(true);

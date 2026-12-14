@@ -166,7 +166,62 @@
   user-select: none;
 }
 
-.viewer > img {
+/* The x-ray and its marks. --view-zoom, --view-x and --view-y are set by
+   the mouse-wheel zoom in the enlarged view (js/case/view-zoom.js). */
+.viewer-content {
+  position: relative;
+  transform-origin: 0 0;
+  transform: translate(var(--view-x, 0px), var(--view-y, 0px)) scale(var(--view-zoom, 1));
+}
+
+/* Keep marks, the lesion outline and the ruler the same size on screen
+   while zoomed, so they don't grow thick and cover the x-ray. */
+.viewer-content > .selection-box,
+.viewer-content > .correct-box {
+  border-width: calc(2.6px / var(--view-zoom, 1));
+}
+
+.viewer-content > .ruler-point {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--view-zoom, 1)));
+}
+
+.viewer-content > .ruler-label {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--view-zoom, 1))) translateY(-14px);
+}
+
+.viewer.is-view-zoomed {
+  cursor: crosshair;
+}
+
+.viewer.is-view-panning,
+.viewer.is-pan-ready {
+  cursor: grab;
+}
+
+.viewer.is-view-panning {
+  cursor: grabbing;
+}
+
+.viewer-zoom-level {
+  position: absolute;
+  z-index: 8;
+  left: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.viewer-zoom-level[hidden] {
+  display: none;
+}
+
+.viewer-content > img {
   display: block;
   width: 100%;
   height: auto;

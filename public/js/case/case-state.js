@@ -33,6 +33,9 @@ let gradingInProgress = false;
 const appShell = document.getElementById("appShell");
 const questionCard = document.getElementById("questionCard");
 const xrayViewer = document.getElementById("xrayViewer");
+// Holds the x-ray and its marks. Positions on the x-ray are measured
+// against this layer, so they stay right when it is zoomed.
+const viewerContent = document.getElementById("viewerContent");
 const image = document.getElementById("xrayImage");
 const correctBox = document.getElementById("correctBox");
 const answersContainer = document.getElementById("answers");
