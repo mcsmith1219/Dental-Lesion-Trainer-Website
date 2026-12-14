@@ -18,7 +18,14 @@ xrayViewer.addEventListener("click", function (event) {
   const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
   const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
 
-  recordUndoPoint();   // each ruler point can be undone
+  recordUndoPoint();   // each ruler click can be undone
+
+  // A click after a finished measurement only clears it; the next click
+  // starts a new one.
+  if (rulerPoints.length >= 2) {
+    clearRuler();
+    return;
+  }
   addRulerPoint(xPercent, yPercent);
 });
 
