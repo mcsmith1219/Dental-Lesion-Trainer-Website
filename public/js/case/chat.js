@@ -13,10 +13,20 @@ function appendChatMessage(text, sender) {
   return message;
 }
 
+// The server also refuses tutor requests during unit tests; this just
+// shows why the chat is unavailable.
+const CHAT_TEST_MODE_NOTICE = "The AI tutor is turned off during unit tests.";
+
 function resetChat() {
   chatHistory = [];
   chatMessages.innerHTML = "";
+  if (activeTestUnit) {
+    appendChatMessage(CHAT_TEST_MODE_NOTICE, "ai");
+    setChatPending(true);
+    return;
+  }
   appendChatMessage(CHAT_WELCOME, "ai");
+  setChatPending(false);
 }
 
 function setChatPending(pending) {
@@ -29,7 +39,7 @@ async function sendChatMessage() {
   const text = chatInput.value.trim();
   const currentCase = cases[currentCaseIndex];
 
-  if (!text || chatPending || !currentCase) {
+  if (!text || chatPending || !currentCase || activeTestUnit) {
     return;
   }
 
@@ -40,14 +50,15 @@ async function sendChatMessage() {
   setChatPending(true);
 
   try {
+    // The tutor works from this case's server session (see case-session.js).
+    const sessionId = caseSessionId || await caseSessionPromise;
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        caseId: currentCase.caseId,
+        sessionId,
         message: text,
-        history: chatHistory,
-        partTwoComplete: partTwoComplete
+        history: chatHistory
       })
     });
     const data = await response.json().catch(() => ({}));

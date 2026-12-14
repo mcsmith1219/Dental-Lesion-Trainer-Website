@@ -20,12 +20,15 @@ function cleanHistory(history) {
     .map(entry => ({role: entry.role, content: entry.content.slice(0, CHAT_MESSAGE_MAX_LENGTH)}));
 }
 
+// The tutor works from the student's case session: the server decides what
+// it may reveal from its own record of the case, not from anything the
+// browser claims (see services/tutor-policy.js).
 router.post('/', async (req, res) => {
-  const {caseId, message, history, partTwoComplete} = req.body;
+  const {sessionId, message, history} = req.body || {};
   const text = typeof message === 'string' ? message.trim() : '';
 
-  if (!caseId || !text) {
-    return res.status(400).json({error: 'Missing caseId or message'});
+  if (!sessionId || !text) {
+    return res.status(400).json({error: 'Missing sessionId or message'});
   }
 
   if (text.length > CHAT_MESSAGE_MAX_LENGTH) {
@@ -33,14 +36,13 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const reply = await getChatReply({
-      caseId: String(caseId),
+    const {reply, stage} = await getChatReply({
+      sessionId: String(sessionId),
       message: text,
-      history: cleanHistory(history),
-      partTwoComplete: partTwoComplete === true
+      history: cleanHistory(history)
     });
 
-    res.json({reply});
+    res.json({reply, stage});
   } catch (err) {
     if (err instanceof ChatError) {
       return res.status(err.status).json({error: err.message});
