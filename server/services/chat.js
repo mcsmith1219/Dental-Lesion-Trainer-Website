@@ -59,14 +59,35 @@ function loadSession(sessionId) {
   }
 }
 
-// Sends messages to the local model and returns its reply text.
-async function askModel(messages) {
+// How long Ollama keeps the model loaded after a request. Loading it takes
+// ~10 seconds, so keeping it warm makes replies start in about a second.
+const MODEL_KEEP_ALIVE = '30m';
+
+// Loads the model when the server starts, so the first student doesn't
+// wait for it. Failures are ignored: Ollama may simply not be running yet.
+async function warmUpModel() {
+  try {
+    await fetch(`${OLLAMA_URL}/api/generate`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({model: OLLAMA_MODEL, keep_alive: MODEL_KEEP_ALIVE}),
+      signal: AbortSignal.timeout(CHAT_TIMEOUT_MS)
+    });
+  } catch (err) {
+  }
+}
+
+// Sends messages to the local model and returns its reply text. With
+// onDelta, the reply is streamed: onDelta(text) is called for each piece as
+// it arrives, so the student sees it being written.
+async function askModel(messages, onDelta) {
+  const streaming = typeof onDelta === 'function';
   let response;
   try {
     response = await fetch(`${OLLAMA_URL}/api/chat`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({model: OLLAMA_MODEL, messages, stream: false, think: false}),
+      body: JSON.stringify({model: OLLAMA_MODEL, messages, stream: streaming, think: false, keep_alive: MODEL_KEEP_ALIVE}),
       signal: AbortSignal.timeout(CHAT_TIMEOUT_MS)
     });
   } catch (err) {
@@ -76,12 +97,48 @@ async function askModel(messages) {
     throw new ChatError(503, 'The AI assistant is not running. Start Ollama and try again.');
   }
 
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
     throw new ChatError(502, data.error ? `The AI model returned an error: ${data.error}` : 'The AI model returned an error.');
   }
 
-  const reply = data.message && typeof data.message.content === 'string' ? data.message.content.trim() : '';
+  let reply = '';
+  if (streaming) {
+    // Ollama streams one JSON object per line.
+    const decoder = new TextDecoder();
+    let buffered = '';
+    try {
+      for await (const chunk of response.body) {
+        buffered += decoder.decode(chunk, {stream: true});
+        let newline;
+        while ((newline = buffered.indexOf('\n')) >= 0) {
+          const line = buffered.slice(0, newline).trim();
+          buffered = buffered.slice(newline + 1);
+          if (!line) continue;
+          const part = JSON.parse(line);
+          if (part.error) {
+            throw new ChatError(502, `The AI model returned an error: ${part.error}`);
+          }
+          const text = part.message && typeof part.message.content === 'string' ? part.message.content : '';
+          if (text) {
+            reply += text;
+            onDelta(text);
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof ChatError) throw err;
+      if (err.name === 'TimeoutError') {
+        throw new ChatError(504, 'The AI assistant took too long to answer. Please try again.');
+      }
+      throw new ChatError(502, 'The AI model stopped responding partway through.');
+    }
+  } else {
+    const data = await response.json().catch(() => ({}));
+    reply = data.message && typeof data.message.content === 'string' ? data.message.content : '';
+  }
+
+  reply = reply.trim();
   if (!reply) {
     throw new ChatError(502, 'The AI model returned an empty reply.');
   }
@@ -106,13 +163,30 @@ function withImage(content, image) {
   return {role: 'user', content, ...(image ? {images: [image]} : {})};
 }
 
-async function getChatReply({sessionId, message, history}) {
+// Keeps the prompt small: the most recent messages are sent as they are,
+// and anything older is condensed into one short note of what the student
+// asked.
+function condenseHistory(history) {
+  if (history.length <= CHAT_HISTORY_LIMIT) {
+    return history;
+  }
+  const older = history.slice(0, history.length - CHAT_HISTORY_LIMIT);
+  const questions = older
+    .filter(entry => entry.role === 'user')
+    .map(entry => entry.content.replace(/\s+/g, ' ').slice(0, 120));
+  const note = questions.length
+    ? [{role: 'system', content: `Earlier in this conversation the student asked: ${questions.join(' | ')}`}]
+    : [];
+  return [...note, ...history.slice(-CHAT_HISTORY_LIMIT)];
+}
+
+async function getChatReply({sessionId, message, history, onDelta}) {
   const {policy, context} = prepare(sessionId);
   const reply = await askModel([
     {role: 'system', content: buildSystemPrompt(policy, context)},
-    ...history.slice(-CHAT_HISTORY_LIMIT),
+    ...condenseHistory(history),
     withImage(message, context.image)
-  ]);
+  ], onDelta);
   return {reply, stage: policy.stage};
 }
 
@@ -125,7 +199,7 @@ const FEEDBACK_REQUEST = [
   'Speak to me directly. Keep it to three or four short sentences.'
 ].join(' ');
 
-async function getCaseFeedback({sessionId}) {
+async function getCaseFeedback({sessionId, onDelta}) {
   const {policy, context} = prepare(sessionId);
   if (policy.stage !== 'complete') {
     throw new ChatError(409, 'Finish the case first to get feedback from the AI tutor.');
@@ -133,8 +207,8 @@ async function getCaseFeedback({sessionId}) {
   const reply = await askModel([
     {role: 'system', content: buildSystemPrompt(policy, context)},
     withImage(FEEDBACK_REQUEST, context.image)
-  ]);
+  ], onDelta);
   return {reply, stage: policy.stage};
 }
 
-module.exports = {getChatReply, getCaseFeedback, ChatError};
+module.exports = {getChatReply, getCaseFeedback, condenseHistory, warmUpModel, ChatError};
