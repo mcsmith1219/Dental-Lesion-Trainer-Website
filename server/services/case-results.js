@@ -1,10 +1,11 @@
-// Records a finished case: the interaction row, the BKT mastery update and,
-// for unit tests, the test result. Called by the server when a case session
-// completes, so results always come from server-side grading.
+// Records a finished case: the interaction row and, for unit tests, the test
+// result. Called by the server when a case session completes, so results
+// always come from server-side grading. Mastery isn't updated here: case
+// sessions update it from the first try on each part.
 const {UNIT_CATEGORIES} = require('../config');
 const {appendUserInteraction} = require('../store/interactions');
 const {appendUnitTestResult} = require('../store/unit-tests');
-const {updateBktMasteryCsv} = require('./mastery');
+const {readBktMastery} = require('../store/mastery');
 
 function padUserId(userId) {
   return String(userId).padStart(5, '0');
@@ -31,7 +32,8 @@ function recordCaseResult({userId, sessionId, caseId, skill, partOneCorrect, par
     timestamp
   });
 
-  const mastery = updateBktMasteryCsv(userId, skill, partTwoCorrect);
+  const studentId = padUserId(userId);
+  const mastery = readBktMastery().find(row => row.student_id === studentId && row.skill === skill) || null;
 
   return {
     progress: {

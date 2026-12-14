@@ -1,7 +1,8 @@
 // Case sessions: one per case a student opens. The server keeps the
 // session's state (tries, boxes, answers, what has been revealed), grades
-// every attempt, logs each event to data/case-events.csv and, when the case
-// is finished, records the result and updates mastery.
+// every attempt, logs each event to data/case-events.csv, updates mastery
+// from the first try on each part and, when the case is finished, records
+// the result.
 //
 // Sessions live in memory, so they are lost if the server restarts; the
 // event log on disk keeps the full history.
@@ -11,6 +12,7 @@ const {readCases, findQuestionsForCase} = require('../store/cases');
 const {appendCaseEvent} = require('../store/case-events');
 const {parseRegion, cleanSelection, gradeRegion, correctAnswerFor, choicesFor} = require('./grading');
 const {recordCaseResult, recordUnitTestResult} = require('./case-results');
+const {updateBktMasteryCsv} = require('./mastery');
 
 const sessions = new Map();
 
@@ -41,6 +43,23 @@ function logEvent(session, event, fields = {}) {
     detail: fields.detail || null,
     timestamp: new Date().toISOString()
   });
+}
+
+// Mastery is updated once per case part, from the student's first try on
+// it, so retries don't inflate the estimate. Later tries are still graded
+// and logged, but don't change mastery. Guests aren't tracked.
+function updateMasteryFromFirstTry(session, partNumber, firstTryCorrect) {
+  if (!session.userId) {
+    return null;
+  }
+  const mastery = updateBktMasteryCsv(session.userId, session.skill, firstTryCorrect);
+  logEvent(session, 'mastery_updated', {
+    part: partNumber,
+    attempt: 1,
+    correct: firstTryCorrect,
+    detail: {skill: session.skill, mastery: mastery.mastery_probability}
+  });
+  return mastery;
 }
 
 function getSession(sessionId) {
@@ -76,8 +95,8 @@ function startSession({caseId, userId, practiceUnit, testUnit}) {
     choices: choicesFor(question),
     startedAt: now,
     lastActiveAt: now,
-    partOne: {tries: 0, selections: [], correct: null, complete: false, revealedEarly: false},
-    partTwo: {tries: 0, answers: [], correct: null, complete: false}
+    partOne: {tries: 0, selections: [], correct: null, firstTryCorrect: null, complete: false, revealedEarly: false},
+    partTwo: {tries: 0, answers: [], correct: null, firstTryCorrect: null, complete: false}
   };
   sessions.set(session.id, session);
   logEvent(session, 'session_started', {detail: {practiceUnit: session.practiceUnit, testUnit: session.testUnit}});
@@ -102,6 +121,12 @@ function submitRegion(sessionId, selection) {
   const {correct, overlap} = gradeRegion(box, session.region);
   part.selections.push({...box, overlap, correct});
   logEvent(session, 'region_submitted', {part: 1, attempt: part.tries, correct, detail: {selection: box, overlap}});
+
+  if (part.tries === 1) {
+    // Seeing the region before the first box means it wasn't the student's own answer.
+    part.firstTryCorrect = correct && !part.revealedEarly;
+    updateMasteryFromFirstTry(session, 1, part.firstTryCorrect);
+  }
 
   if (correct || part.tries >= MAX_TRIES_PER_PART) {
     part.complete = true;
@@ -154,10 +179,15 @@ function submitAnswer(sessionId, answer) {
   part.answers.push({answer: choice, correct});
   logEvent(session, 'answer_submitted', {part: 2, attempt: part.tries, correct, detail: {answer: choice}});
 
+  if (part.tries === 1) {
+    part.firstTryCorrect = correct;
+    updateMasteryFromFirstTry(session, 2, correct);
+  }
+
   let result = null;
   if (correct || part.tries >= MAX_TRIES_PER_PART) {
     part.complete = true;
-    part.correct = correct;   // final result; first-try-only scoring is a separate change
+    part.correct = correct;   // final result, for progress and unit tests; mastery uses the first try
     logEvent(session, 'part_completed', {part: 2, attempt: part.tries, correct});
     result = finishSession(session, correct);
   }
