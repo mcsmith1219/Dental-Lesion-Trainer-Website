@@ -1,4 +1,4 @@
-// Runs a case: locate, identify, hints and next case.
+// Runs a case: locate, identify and next case.
 function practiceCountKey() {
   const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
   return `dentalLesionPracticeCount:${user ? user.id : "guest"}:${activePracticeMode}`;
@@ -58,18 +58,16 @@ function loadCase() {
   showRegionBtn.classList.remove("is-hidden");
   checkRegionBtn.disabled = false;
   clearHighlightBtn.disabled = false;
-  revealHintBtn.disabled = false;
   submitAnswerBtn.disabled = false;
   nextCaseBtn.className = "danger next-btn";
 
   clearSelection();
-  setRulerActive(false);
+  setRulerActive(false);   // also refreshes the markup buttons
   clearRuler();
   hideCorrectRegion();
   hideFeedback();
   updateZoomTools();
   renderAnswers(currentCase.choices);
-  renderHints(currentCase.hints);
   resetChat();
 }
 
@@ -96,28 +94,6 @@ function renderAnswers(choices) {
 
     answersContainer.appendChild(button);
   });
-}
-
-function renderHints(hints) {
-  currentHints = hints;
-  revealedHintCount = 0;
-  hintsList.innerHTML = "";
-
-  hints.forEach(function (hint) {
-    const li = document.createElement("li");
-    li.textContent = hint;
-    li.style.display = "none";
-    hintsList.appendChild(li);
-  });
-
-  updateHintCounter();
-}
-
-function updateHintCounter() {
-  const totalHints = currentHints.length;
-  const label = totalHints === 1 ? "hint" : "hints";
-  hintsCounter.textContent = `${revealedHintCount} of ${totalHints} ${label} revealed`;
-  revealHintBtn.disabled = totalHints === 0 || revealedHintCount >= totalHints;
 }
 
 function clearSelection() {
@@ -239,9 +215,9 @@ function unlockQuestionPanel() {
 
   questionUnlocked = true;
   checkRegionBtn.disabled = true;
-  clearHighlightBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
   updateZoomTools();
+  updateMarkupControls();
   updateZoomCaption();
 
   showCorrectRegion();
@@ -324,7 +300,7 @@ function completePartTwo() {
       currentCase.caseId,
       partOneWasCorrect,
       partTwoWasCorrect,
-      revealedHintCount,
+      0, // hints_used: hints were removed from the case page
       currentCase.diagnosis
     );
 
@@ -422,16 +398,4 @@ async function loadNextPracticeCase() {
   } finally {
     nextCaseBtn.disabled = false;
   }
-}
-
-function revealHint() {
-  const hintItems = hintsList.querySelectorAll("li");
-
-  if (revealedHintCount >= hintItems.length) {
-    return;
-  }
-
-  hintItems[revealedHintCount].style.display = "list-item";
-  revealedHintCount += 1;
-  updateHintCounter();
 }

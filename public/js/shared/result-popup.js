@@ -89,16 +89,17 @@
     img.alt = "X-ray with the lesion location outlined";
     frame.appendChild(img);
 
-    if (xray.selection) {
-      placeBox(frame, "selection-box", xray.selection);
-    }
+    // The lesion first, then the student's mark on top of it.
     if (xray.region) {
       placeBox(frame, "correct-box", xray.region);
+    }
+    if (xray.selection) {
+      placeBox(frame, "selection-box", xray.selection);
     }
 
     legend.innerHTML = '<span class="legend-item"><span class="legend-swatch is-correct"></span>Lesion location</span>';
     if (xray.selection) {
-      legend.innerHTML += '<span class="legend-item"><span class="legend-swatch is-selection"></span>Your box</span>';
+      legend.innerHTML += '<span class="legend-item"><span class="legend-swatch is-selection"></span>Your mark</span>';
     }
   }
 

@@ -31,10 +31,11 @@
 
     <main class="app-shell region-step" id="appShell">
       <section class="card xray-card">
+        <div class="xray-main">
         <div class="case-header">
           <div class="case-heading">
             <h2 id="caseTitle">Question 1, Part 1: Locate Lesion</h2>
-            <p class="subtext" id="partOneSubtext">Drag to draw a box around the area on the x-ray where you think the most likely lesion is located</p>
+            <p class="subtext" id="partOneSubtext">Draw around the area on the x-ray where you think the lesion is located</p>
           </div>
           <span class="badge" id="difficultyBadge">Beginner</span>
         </div>
@@ -50,7 +51,7 @@
               <button class="viewer-tool" id="zoomCheckBtn" type="button" aria-label="Check highlight" title="Check highlight">
                 <img src="images/icons/check-highlight-icon.png" alt="" />
               </button>
-              <button class="viewer-tool" id="zoomClearBtn" type="button" aria-label="Clear box and ruler markings" title="Clear box and ruler markings">
+              <button class="viewer-tool" id="zoomClearBtn" type="button" aria-label="Clear all marks and ruler measurements" title="Clear all marks and ruler measurements">
                 <img src="images/icons/erase-icon.png" alt="" />
               </button>
               <button class="viewer-tool" id="zoomRulerBtn" type="button" aria-label="Ruler" title="Ruler" aria-pressed="false">
@@ -63,22 +64,49 @@
         <div class="tool-row">
           <div class="left-tools">
             <button class="primary" id="checkRegionBtn" type="button" onclick="checkRegion()">Check Highlight</button>
-            <button class="secondary" id="clearHighlightBtn" type="button" onclick="clearSelection()">Clear Highlight</button>
-            <button class="secondary" id="rulerBtn" type="button" onclick="toggleRuler()">Ruler</button>
+            <button class="secondary" id="clearHighlightBtn" type="button" onclick="clearAll()" title="Clear all marks and ruler measurements">Clear All</button>
           </div>
           <button class="danger" id="showRegionBtn" type="button" onclick="showCorrectRegion()">Show Correct Region</button>
         </div>
-
-        <div class="hints part-one-hints">
-          <div class="hints-heading inline-heading">
-            <div>
-              <h4>Hints</h4>
-              <p class="hint-counter" id="hintsCounter">Click to reveal hints</p>
-            </div>
-            <button class="secondary hint-button" id="revealHintBtn" type="button" onclick="revealHint()">Reveal Hint</button>
-          </div>
-          <ul id="hintsList"></ul>
         </div>
+
+        <!-- Markup tools, divided from the x-ray like Units is on the dashboard.
+             While the x-ray is enlarged this column moves beside it.
+             For now every drawing tool draws the selection box. -->
+        <aside class="markup-col" id="markupColumn" aria-label="Markup tools">
+          <div class="markup-tools">
+            <p class="markup-title">Markup</p>
+            <div class="markup-divider"></div>
+            <button class="markup-tool" type="button" data-markup-tool="freehand" aria-pressed="false" title="Free Hand Draw">
+              <img src="images/icons/pen-icon.png" alt="" />Free Hand
+            </button>
+            <button class="markup-tool is-active" type="button" data-markup-tool="box" aria-pressed="true" title="Box">
+              <img src="images/icons/bounding-box-square.png" alt="" />Box
+            </button>
+            <button class="markup-tool" type="button" data-markup-tool="circle" aria-pressed="false" title="Circle">
+              <img src="images/icons/bounding-box-circular.png" alt="" />Circle
+            </button>
+            <div class="markup-divider"></div>
+            <button class="markup-tool" id="rulerBtn" type="button" aria-pressed="false" title="Ruler">
+              <img src="images/icons/ruler-icon.png" alt="" />Ruler
+            </button>
+            <div class="markup-divider"></div>
+            <button class="markup-tool" id="undoBtn" type="button" title="Undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Undo
+            </button>
+            <button class="markup-tool" id="redoBtn" type="button" title="Redo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>Redo
+            </button>
+          </div>
+          <div class="markup-colors" role="group" aria-label="Line color">
+            <button class="swatch" type="button" data-markup-color="#FF3B30" style="--swatch: #FF3B30" aria-pressed="false" aria-label="Red" title="Red"></button>
+            <button class="swatch" type="button" data-markup-color="#34C759" style="--swatch: #34C759" aria-pressed="false" aria-label="Green" title="Green"></button>
+            <button class="swatch" type="button" data-markup-color="#2F80FF" style="--swatch: #2F80FF" aria-pressed="false" aria-label="Blue" title="Blue"></button>
+            <button class="swatch" type="button" data-markup-color="#22D3EE" style="--swatch: #22D3EE" aria-pressed="false" aria-label="Cyan" title="Cyan"></button>
+            <button class="swatch" type="button" data-markup-color="#E040FB" style="--swatch: #E040FB" aria-pressed="false" aria-label="Magenta" title="Magenta"></button>
+            <button class="swatch is-selected" type="button" data-markup-color="#FEC923" style="--swatch: #FEC923" aria-pressed="true" aria-label="Yellow" title="Yellow"></button>
+          </div>
+        </aside>
       </section>
 
       <aside class="card question-card" id="questionCard" aria-hidden="true">
@@ -107,6 +135,7 @@
 
     <div class="zoom-overlay" id="zoomOverlay" role="dialog" aria-modal="true" aria-label="Enlarged x-ray" hidden>
       <div class="zoom-stage" id="zoomStage">
+        <div class="zoom-row" id="zoomRow"></div>
         <p class="zoom-caption" id="zoomCaption" aria-live="polite"></p>
       </div>
     </div>
@@ -117,6 +146,7 @@
     <script src="js/case/case-data.js"></script>
     <script src="js/case/case-state.js"></script>
     <script src="js/case/xray-tools.js"></script>
+    <script src="js/case/markup.js"></script>
     <script src="js/case/zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>

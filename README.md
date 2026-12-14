@@ -55,8 +55,9 @@ Dental-Lesion-Trainer-Website/
 │   │   │   ├── case-data.js      # Loads cases and questions from the API
 │   │   │   ├── case-state.js     # Shared page state and element lookups
 │   │   │   ├── xray-tools.js     # Selection box and ruler
+│   │   │   ├── markup.js         # Markup column: tool, color and ruler buttons (UI only for now)
 │   │   │   ├── zoom.js           # Enlarge/shrink the x-ray
-│   │   │   ├── case-flow.js      # Part 1/Part 2, hints, next case, practice and tests
+│   │   │   ├── case-flow.js      # Part 1/Part 2, next case, practice and tests
 │   │   │   ├── chat.js           # AI assistant chat panel (talks to /api/chat)
 │   │   │   └── main.js           # Startup; must load last
 │   │   ├── dashboard.js          # Dashboard case list, badges, practice, tests and mastery
@@ -82,9 +83,10 @@ Dental-Lesion-Trainer-Website/
 - **Units** — cases are grouped into five units, one per lesion type: Periapical, Carious, Periodontal, Cystic and Traumatic. The case bank has 20 cases per unit; the 10 per unit that have questions in `data/questions.csv` are listed on the dashboard
 - **Case-based training** — each case presents an x-ray image with a known lesion, difficulty level, and diagnosis
 - **Region selection** — drag to draw a bounding box around the suspected lesion location, then check it against the correct region
-- **Diagnosis step** — after locating the lesion, choose the correct diagnosis from multiple-choice options, with hints available
-- **Ruler tool** — measure distances/sizes directly on the x-ray (in the x-ray image's own pixels, so readings match at any zoom). Turning the ruler off keeps the measurement on screen so a box can be drawn next to it; Clear (in the enlarged view), a new measurement, or the next case removes it
-- **Zoom** — the enlarge button in the x-ray's top-right corner opens it larger over a blurred page, with Check, Clear and Ruler buttons under the shrink button
+- **Markup column** — beside the x-ray: Free Hand, Box and Circle, Ruler, Undo/Redo and six line colors (Red, Green, Blue, Cyan, Magenta, Yellow). The column is UI only for now: every drawing tool draws the bounding box, the colors only show which one is selected, and Undo/Redo stay disabled. Clear All removes the box and the ruler measurement
+- **Diagnosis step** — after locating the lesion, choose the correct diagnosis from multiple-choice options
+- **Ruler tool** — measure distances/sizes directly on the x-ray (in the x-ray image's own pixels, so readings match at any zoom). Turning the ruler off keeps the measurement on screen so a box can be drawn next to it; Clear All, a new measurement, or the next case removes it
+- **Zoom** — the enlarge button in the x-ray's top-right corner opens it larger over a blurred page, with Check, Clear and Ruler buttons under the shrink button and the markup column beside it
 - **Result pop-up** — every graded answer (region, diagnosis, tutorial questions) is reported through a "You got it right! / You got it wrong" pop-up that shows the answer and a Continue button
 - **Dashboard** — browse cases by unit; each case shows a check or cross for the student's most recent answer, and each unit shows the student's mastery
 - **Unit practice** — picks a case from the unit at a difficulty matched to the student's current mastery, preferring cases they haven't done yet

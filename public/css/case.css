@@ -1,7 +1,37 @@
 /* Styles for the x-ray case page. */
+
+/* The x-ray card holds the x-ray (576px) and the markup column beside it, so
+   it's wider than base.css's shared .app-shell allows. This file is only
+   loaded by case.html, so these widths don't affect other pages. Below 981px
+   base.css's single-column layout takes over as before. */
+@media (min-width: 981px) {
+  .app-shell {
+    width: min(100%, 1290px);
+    grid-template-columns: minmax(500px, 799px) 420px;
+  }
+
+  .app-shell.region-step {
+    grid-template-columns: minmax(500px, 799px);
+    width: min(100%, 859px);
+  }
+}
+
 .xray-card {
   min-height: 590px;
+  display: flex;
+  align-items: stretch;
   transition: transform 520ms ease, box-shadow 520ms ease, opacity 320ms ease;
+}
+
+/* Part 1 has nothing below the buttons, so the card ends there. In Part 2 it
+   keeps the 590px minimum to line up with the question card. */
+.app-shell.region-step .xray-card {
+  min-height: 0;
+}
+
+.xray-main {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .app-shell.transitioning .xray-card {
@@ -127,42 +157,6 @@
   font-size: 0.9rem;
 }
 
-.hints {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.hints-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 8px;
-}
-
-.inline-heading {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.hint-button {
-  white-space: nowrap;
-}
-
-.hints h4 {
-  font-size: 0.95rem;
-  line-height: 1.3;
-}
-
-.hints ul {
-  padding-left: 20px;
-  color: #334155;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
 .ai-sector {
   margin-top: 18px;
   padding-top: 18px;
@@ -263,8 +257,7 @@
 
 @media (max-width: 560px) {
   .tool-row,
-  .answer-actions,
-  .inline-heading {
+  .answer-actions {
     align-items: stretch;
     flex-direction: column;
   }
@@ -278,11 +271,6 @@
   .answer-actions button {
     width: 100%;
   }
-}
-
-#rulerBtn.active {
-  background: var(--teal);
-  color: #ffffff;
 }
 
 .ruler-point {
@@ -453,8 +441,27 @@ body.zoom-open {
   max-width: 100%;
 }
 
-.zoom-stage .viewer {
-  width: min(86vw, calc(78vh * var(--xray-aspect, 1.9)));
+.zoom-row {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  max-width: 100%;
+}
+
+/* In the enlarged view the column becomes its own white panel. */
+.zoom-row .markup-col {
+  margin: 0;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+.zoom-row .viewer {
+  /* As large as fits beside the markup column in ~86% of the width and ~78%
+     of the height, keeping the image's ratio (set from JS as --xray-aspect). */
+  width: min(calc(86vw - 190px), calc(78vh * var(--xray-aspect, 1.9)));
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45);
 }
 
@@ -486,5 +493,161 @@ body.zoom-open {
   .zoom-caption.is-flashing {
     animation: none;
     background: var(--teal);
+  }
+}
+
+/* ---------- Markup tools ---------- */
+
+/* Divided from the x-ray the way Units is from the case list on the
+   dashboard: a 1px #e5e7eb line, 26px on the x-ray side and 16px on this side.
+   Kept last in this file so its narrow-screen rules override the ones above. */
+.markup-col {
+  flex: 0 0 auto;
+  margin-left: 26px;
+  padding-left: 16px;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  gap: 10px;
+}
+
+.markup-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 104px;
+}
+
+.markup-title {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.markup-divider {
+  height: 1px;
+  margin: 2px 2px;
+  background: #e5e7eb;
+  flex: 0 0 auto;
+}
+
+.markup-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #e8ebef;
+  color: #111827;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.markup-tool img,
+.markup-tool svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+/* Tool icons are white PNGs like the site's other icons: shown dark on the
+   grey buttons and white on the active (teal) one. */
+.markup-tool img {
+  filter: brightness(0);
+  opacity: 0.85;
+}
+
+.markup-tool svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.markup-tool.is-active {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.markup-tool.is-active img {
+  filter: none;
+  opacity: 1;
+}
+
+.markup-tool:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+/* Lines the first color up with the Free Hand button. */
+.markup-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 32px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--swatch);
+  border: 1px solid rgba(15, 23, 42, 0.15);
+}
+
+.swatch.is-selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--teal);
+}
+
+/* Narrow screens: the markup tools go under the x-ray, in rows. */
+@media (max-width: 760px) {
+  .xray-card {
+    flex-direction: column;
+  }
+
+  .markup-col {
+    flex-direction: column;
+    gap: 12px;
+    margin: 18px 0 0;
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .markup-tools {
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .markup-title,
+  .markup-divider {
+    display: none;
+  }
+
+  .markup-tool {
+    width: auto;
+  }
+
+  .markup-colors {
+    flex-direction: row;
+    padding-top: 0;
+  }
+
+  .zoom-row {
+    flex-direction: column;
+  }
+
+  .zoom-row .viewer {
+    width: min(92vw, calc(62vh * var(--xray-aspect, 1.9)));
   }
 }

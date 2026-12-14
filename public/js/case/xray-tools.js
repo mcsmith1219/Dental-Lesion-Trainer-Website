@@ -84,9 +84,9 @@ function updateSelectionBox(currentX, currentY) {
 
 function setRulerActive(active) {
   rulerActive = active;
-  rulerBtn.classList.toggle("active", rulerActive);
   zoomRulerBtn.classList.toggle("active", rulerActive);
   zoomRulerBtn.setAttribute("aria-pressed", String(rulerActive));
+  updateMarkupControls();
   updateZoomCaption();
 }
 

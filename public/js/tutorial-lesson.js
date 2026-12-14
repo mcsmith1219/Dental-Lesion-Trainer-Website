@@ -15,7 +15,7 @@ const lessons = {
   },
   tools: {
     title: "Tools",
-    description: "Learn how the highlighting, ruler, and hint tools support your assessment.",
+    description: "Learn how the markup tools (free hand, box and circle) and the ruler support your assessment.",
     videoId: "VIDEO_ID_TOOLS",
     question: "Which tool lets you mark the suspected lesion area?",
     options: ["Highlight tool", "Summary tool", "Login tool", "Resource tool"],

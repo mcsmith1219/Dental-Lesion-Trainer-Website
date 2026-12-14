@@ -1,6 +1,7 @@
 // Enlarges and shrinks the x-ray.
 let isZoomed = false;
 let viewerPlaceholder = null;
+let markupPlaceholder = null;
 let zoomBackdropPress = false;
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -71,11 +72,21 @@ function enlargeXray() {
   syncXrayAspect();
   const firstRect = xrayViewer.getBoundingClientRect();
 
+  // Hold the viewer's and markup column's spots in the card so the page
+  // behind doesn't reflow, then move both into the enlarged view.
   viewerPlaceholder = document.createElement("div");
   viewerPlaceholder.className = "viewer-placeholder";
   viewerPlaceholder.style.height = `${firstRect.height}px`;
   xrayViewer.parentNode.insertBefore(viewerPlaceholder, xrayViewer);
-  zoomStage.insertBefore(xrayViewer, zoomCaption);
+
+  const columnStyle = window.getComputedStyle(markupColumn);
+  markupPlaceholder = document.createElement("div");
+  markupPlaceholder.style.cssText =
+    `flex: 0 0 auto; width: ${markupColumn.offsetWidth}px; height: ${markupColumn.offsetHeight}px; ` +
+    `margin: ${columnStyle.margin}; border-left: ${columnStyle.borderLeft}; border-top: ${columnStyle.borderTop};`;
+  markupColumn.parentNode.insertBefore(markupPlaceholder, markupColumn);
+
+  zoomRow.append(xrayViewer, markupColumn);
 
   isZoomed = true;
   xrayViewer.classList.add("is-zoomed");
@@ -107,6 +118,10 @@ function shrinkXray() {
     viewerPlaceholder.replaceWith(xrayViewer);
     viewerPlaceholder = null;
   }
+  if (markupPlaceholder) {
+    markupPlaceholder.replaceWith(markupColumn);
+    markupPlaceholder = null;
+  }
   setZoomToggle(false);
 
   zoomOverlay.classList.remove("is-open");
@@ -128,7 +143,7 @@ zoomToggleBtn.addEventListener("click", toggleZoom);
 zoomCheckBtn.addEventListener("click", function () {
   checkRegion();
 });
-zoomClearBtn.addEventListener("click", clearMarkings);
+zoomClearBtn.addEventListener("click", clearAll);
 zoomRulerBtn.addEventListener("click", toggleRuler);
 
 zoomOverlay.addEventListener("mousedown", function (event) {

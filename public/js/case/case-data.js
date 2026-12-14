@@ -37,8 +37,6 @@ function buildCaseFromApiData(caseRow, questionRows) {
     ? primaryQuestion[choiceLetters[primaryQuestion.correct_answer]] || null
     : null;
 
-  const hints = questionRows.map(q => q.hint_type).filter(Boolean);
-
   return {
     caseId: caseRow.case_id,
     name: caseRow.case_id,
@@ -49,8 +47,7 @@ function buildCaseFromApiData(caseRow, questionRows) {
     imageUrl: caseRow.image_path,
     correctRegion: parseCorrectRegion(caseRow.localization),
     correctAnswer: correctAnswer,
-    choices: choices,
-    hints: hints
+    choices: choices
   };
 }
 

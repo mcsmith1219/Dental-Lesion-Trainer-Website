@@ -1,18 +1,39 @@
 /* Styles for marking boxes and the result pop-up. */
+/* The student's mark: a solid line in the markup color with a light fill,
+   drawn above the lesion outline. */
 .selection-box {
   position: absolute;
-  border: 3px dashed #fec923;
-  background: rgba(254, 201, 35, 0.15);
+  border: 2.6px solid #fec923;
+  background: rgba(254, 201, 35, 0.14);
   pointer-events: none;
+  z-index: 3;
 }
 
+/* The lesion's location, once revealed: a white dashed outline with a dark
+   edge and a "Lesion" tag, so it can't be mistaken for any markup color. */
 .correct-box {
   position: absolute;
-  border: 4px solid #28a046;
-  background: rgba(40, 160, 70, 0.15);
-  border-radius: 12px;
+  border: 2px dashed #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75), inset 0 0 0 2px rgba(0, 0, 0, 0.75);
+  background: rgba(255, 255, 255, 0.1);
   pointer-events: none;
   display: none;
+  z-index: 2;
+}
+
+.correct-box::after {
+  content: "Lesion";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .result-overlay {
@@ -107,7 +128,6 @@
 }
 
 .result-xray-frame .correct-box {
-  border-width: 3px;
   border-radius: 8px;
 }
 
@@ -133,12 +153,13 @@
 }
 
 .legend-swatch.is-correct {
-  border: 2px solid #28a046;
-  background: rgba(40, 160, 70, 0.15);
+  border: 2px dashed #ffffff;
+  background: #1f2937;
+  box-shadow: 0 0 0 1px #1f2937;
 }
 
 .legend-swatch.is-selection {
-  border: 2px dashed #fec923;
+  border: 2px solid #fec923;
   background: rgba(254, 201, 35, 0.15);
 }
 
