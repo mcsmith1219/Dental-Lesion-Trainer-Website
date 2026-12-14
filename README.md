@@ -112,6 +112,7 @@ Dental-Lesion-Trainer-Website/
 - **Tutor context** — each tutor request is built on the server from the case session (`server/services/tutor-context.js`): the lesion types to choose between, this attempt's boxes (with overlap and, once Part 1 is finished, where each box sat compared with the lesion) and answers, and the student's mastery and recurring mix-ups from earlier cases. The x-ray is sent with the student's latest box drawn in yellow and, once Part 1 is finished, the lesion's location in red. No names or emails are sent
 - **Streaming replies** — tutor replies and feedback stream into the chat as the model writes them (newline-delimited JSON when the request sets `stream: true`), so text starts appearing in about a second. The server loads the model when it starts and keeps it loaded for 30 minutes after each request, and long conversations are condensed: the last 10 messages are sent as they are and older questions are summarized in one note. Set `OLLAMA_MODEL` to try a larger vision model if the hardware allows
 - **Teaching notes** — the tutor grounds its explanations in `data/teaching-notes.json`, editable notes for each lesion type. While a case is in progress it gets the same short notes for every answer choice, so they don't point to the right one; once the case is finished it gets the diagnosis's full features, pitfalls and related Resources lecture. Edits take effect without restarting the server. The notes are a draft for faculty review
+- **Tutor log** — every tutor reply and feedback message is logged to `data/tutor-log.jsonl` with the exact context the model was given (`server/store/tutor-log.js`, which also has a reader filtered by session, user or case). It supports research analysis, checking the tutor's advice, and a future instructor view. It stores pseudonymous user IDs only; research use needs an approved protocol and de-identified exports
 - **Resources page** — supplementary reference material
 - **Accounts** — sign up (with an instructor access code), log in and log out. The top-right nav shows "Login | Sign Up" when signed out, and the username and a "Sign Out" link when signed in
 
@@ -190,6 +191,7 @@ These are demo values only. Replace them before any real use.
 | `data/bkt-mastery.csv` | Current mastery estimate per (student, lesion type) | Yes |
 | `data/unit-tests.csv` | One row per unit test attempt | Yes |
 | `data/teaching-notes.json` | Course notes per lesion type that the AI tutor bases its explanations on (summary, features, how to tell it apart, pitfalls, related lecture). Draft: faculty should review | No |
+| `data/tutor-log.jsonl` | One JSON line per AI tutor exchange: session, pseudonymous user ID, case, stage, model, message, reply (or error), timing, and the exact context the model was given | Yes |
 | `data/case-events.csv` | Every graded attempt in a case session: boxes (with overlap), answers, reveals and completed parts | Yes |
 
 ## Optional: PostgreSQL

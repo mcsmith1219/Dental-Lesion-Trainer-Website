@@ -3,12 +3,14 @@
 // The case comes from the student's case session, and what the model is told
 // is decided by the tutor policy (services/tutor-policy.js) from the
 // server's own record of the session; services/tutor-context.js assembles
-// the case, attempt and learner details and the annotated x-ray. The diagnosis is only included once
+// the case, attempt and learner details and the annotated x-ray. Every
+// exchange is logged with that context (store/tutor-log.js). The diagnosis is only included once
 // the case is finished, so the model can't reveal it early.
 const {OLLAMA_URL, OLLAMA_MODEL, CHAT_TIMEOUT_MS, CHAT_HISTORY_LIMIT} = require('../config');
 const {getSessionState, CaseSessionError} = require('./case-sessions');
 const {tutorPolicy} = require('./tutor-policy');
 const {buildTutorContext} = require('./tutor-context');
+const {appendTutorLog} = require('../store/tutor-log');
 
 class ChatError extends Error {
   constructor(status, message) {
@@ -157,7 +159,7 @@ function prepare(sessionId) {
   if (!context) {
     throw new ChatError(404, 'Case not found');
   }
-  return {policy, context};
+  return {session, policy, context};
 }
 
 function withImage(content, image) {
@@ -181,13 +183,47 @@ function condenseHistory(history) {
   return [...note, ...history.slice(-CHAT_HISTORY_LIMIT)];
 }
 
+// Calls the model and logs the exchange, with the context it was given, to
+// data/tutor-log.jsonl (also when the model fails).
+async function askAndLog({kind, session, policy, context, message, messages, onDelta}) {
+  const started = Date.now();
+  const entry = {
+    timestamp: new Date(started).toISOString(),
+    kind,
+    session_id: session.id,
+    user_id: session.userId || null,
+    case_id: session.caseId,
+    stage: policy.stage,
+    model: OLLAMA_MODEL,
+    message,
+    history_length: messages.length - 2,
+    context: context.text
+  };
+  try {
+    const reply = await askModel(messages, onDelta);
+    appendTutorLog({...entry, reply, duration_ms: Date.now() - started});
+    return reply;
+  } catch (err) {
+    appendTutorLog({...entry, error: err.message, duration_ms: Date.now() - started});
+    throw err;
+  }
+}
+
 async function getChatReply({sessionId, message, history, onDelta}) {
-  const {policy, context} = prepare(sessionId);
-  const reply = await askModel([
-    {role: 'system', content: buildSystemPrompt(policy, context)},
-    ...condenseHistory(history),
-    withImage(message, context.image)
-  ], onDelta);
+  const {session, policy, context} = prepare(sessionId);
+  const reply = await askAndLog({
+    kind: 'chat',
+    session,
+    policy,
+    context,
+    message,
+    messages: [
+      {role: 'system', content: buildSystemPrompt(policy, context)},
+      ...condenseHistory(history),
+      withImage(message, context.image)
+    ],
+    onDelta
+  });
   return {reply, stage: policy.stage};
 }
 
@@ -201,14 +237,22 @@ const FEEDBACK_REQUEST = [
 ].join(' ');
 
 async function getCaseFeedback({sessionId, onDelta}) {
-  const {policy, context} = prepare(sessionId);
+  const {session, policy, context} = prepare(sessionId);
   if (policy.stage !== 'complete') {
     throw new ChatError(409, 'Finish the case first to get feedback from the AI tutor.');
   }
-  const reply = await askModel([
-    {role: 'system', content: buildSystemPrompt(policy, context)},
-    withImage(FEEDBACK_REQUEST, context.image)
-  ], onDelta);
+  const reply = await askAndLog({
+    kind: 'feedback',
+    session,
+    policy,
+    context,
+    message: FEEDBACK_REQUEST,
+    messages: [
+      {role: 'system', content: buildSystemPrompt(policy, context)},
+      withImage(FEEDBACK_REQUEST, context.image)
+    ],
+    onDelta
+  });
   return {reply, stage: policy.stage};
 }
 
