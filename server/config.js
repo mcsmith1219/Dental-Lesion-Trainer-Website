@@ -16,6 +16,7 @@ module.exports = {
   USER_INTERACTIONS_CSV_PATH: path.join(DATA_DIR, 'user_interactions.csv'),
   UNIT_TESTS_CSV_PATH: path.join(DATA_DIR, 'unit-tests.csv'),
   CASE_EVENTS_CSV_PATH: path.join(DATA_DIR, 'case-events.csv'),
+  TEACHING_NOTES_PATH: path.join(DATA_DIR, 'teaching-notes.json'),
 
   // Case grading. Part 1 passes when the student's box covers at least this
   // share of the answer region; each part allows this many tries.
