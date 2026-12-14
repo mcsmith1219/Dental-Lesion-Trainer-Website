@@ -42,9 +42,10 @@
         <hr class="case-rule" />
 
         <div class="viewer" id="xrayViewer">
-          <!-- The x-ray and everything drawn on it. In the enlarged view the
-               mouse wheel zooms this layer (js/case/view-zoom.js); the
-               buttons stay outside it so they don't zoom. -->
+          <!-- The x-ray and everything drawn on it. The Magnifier, and the
+               mouse wheel in the enlarged view, zoom this layer
+               (js/case/magnifier.js); the buttons stay outside it so they
+               don't zoom. -->
           <div class="viewer-content" id="viewerContent">
             <img id="xrayImage" alt="Dental x-ray training case" src="images/cases/bw-caries.png" />
             <div class="correct-box" id="correctBox"></div>
@@ -97,7 +98,7 @@
             <button class="markup-tool" id="rulerBtn" type="button" aria-pressed="false" title="Ruler">
               <img src="images/icons/ruler-icon.png" alt="" />Ruler
             </button>
-            <button class="markup-tool" id="magnifierBtn" type="button" aria-pressed="false" title="Magnifier: move over the x-ray to look closer. Scroll, or press + and -, to change how much it enlarges.">
+            <button class="markup-tool" id="magnifierBtn" type="button" aria-pressed="false" title="Magnifier: scroll over the x-ray to zoom in and out where you point. Hold Space and drag, or drag with the wheel button, to move around.">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /><path d="M10.5 8v5M8 10.5h5" /></svg>Magnifier
             </button>
             <div class="markup-divider"></div>
@@ -186,7 +187,6 @@
     <script src="js/case/image-adjust.js"></script>
     <script src="js/case/magnifier.js"></script>
     <script src="js/case/zoom.js"></script>
-    <script src="js/case/view-zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>
     <script src="js/case/main.js"></script>
