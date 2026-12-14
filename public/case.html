@@ -92,6 +92,9 @@
             <button class="markup-tool" id="rulerBtn" type="button" aria-pressed="false" title="Ruler">
               <img src="images/icons/ruler-icon.png" alt="" />Ruler
             </button>
+            <button class="markup-tool" id="magnifierBtn" type="button" aria-pressed="false" title="Magnifier: move over the x-ray to look closer. Scroll, or press + and -, to change how much it enlarges.">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /><path d="M10.5 8v5M8 10.5h5" /></svg>Magnifier
+            </button>
             <div class="markup-divider"></div>
             <!-- Brightness and contrast for the x-ray (js/case/image-adjust.js).
                  Fills the column's spare height, pushing Undo/Redo down. -->
@@ -176,6 +179,7 @@
     <script src="js/case/xray-tools.js"></script>
     <script src="js/case/markup.js"></script>
     <script src="js/case/image-adjust.js"></script>
+    <script src="js/case/magnifier.js"></script>
     <script src="js/case/zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>
