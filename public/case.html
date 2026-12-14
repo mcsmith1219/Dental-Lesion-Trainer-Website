@@ -44,19 +44,6 @@
         <div class="viewer" id="xrayViewer">
           <img id="xrayImage" alt="Dental x-ray training case" src="images/cases/bw-caries.png" />
           <div class="correct-box" id="correctBox"></div>
-          <div class="viewer-controls" id="viewerControls">
-            <div class="viewer-zoom-tools" id="zoomTools">
-              <button class="viewer-tool" id="zoomCheckBtn" type="button" aria-label="Check highlight" title="Check highlight">
-                <img src="images/icons/check-highlight-icon.png" alt="" />
-              </button>
-              <button class="viewer-tool" id="zoomClearBtn" type="button" aria-label="Clear all marks and ruler measurements" title="Clear all marks and ruler measurements">
-                <img src="images/icons/erase-icon.png" alt="" />
-              </button>
-              <button class="viewer-tool" id="zoomRulerBtn" type="button" aria-label="Ruler" title="Ruler" aria-pressed="false">
-                <img src="images/icons/ruler-icon.png" alt="" />
-              </button>
-            </div>
-          </div>
         </div>
 
         <hr class="case-rule case-rule-bottom" />
@@ -70,7 +57,6 @@
         </div>
 
         <!-- Markup tools, divided from the x-ray like Units is on the dashboard.
-             While the x-ray is enlarged this column moves beside it.
              For now every drawing tool draws the selection box. -->
         <aside class="markup-col" id="markupColumn" aria-label="Markup tools">
           <div class="markup-tools">
@@ -139,13 +125,6 @@
       </div>
     </main>
 
-    <div class="zoom-overlay" id="zoomOverlay" role="dialog" aria-modal="true" aria-label="Enlarged x-ray" hidden>
-      <div class="zoom-stage" id="zoomStage">
-        <div class="zoom-row" id="zoomRow"></div>
-        <p class="zoom-caption" id="zoomCaption" aria-live="polite"></p>
-      </div>
-    </div>
-
     <script src="js/shared/auth.js"></script>
     <script src="js/shared/progress.js"></script>
     <script src="js/shared/result-popup.js"></script>
@@ -153,7 +132,6 @@
     <script src="js/case/case-state.js"></script>
     <script src="js/case/xray-tools.js"></script>
     <script src="js/case/markup.js"></script>
-    <script src="js/case/zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>
     <script src="js/case/main.js"></script>
