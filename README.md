@@ -71,6 +71,10 @@ Dental-Lesion-Trainer-Website/
 │       ├── icons/                # UI icons (viewer tools, result pop-up, badges)
 │       └── slide-show-images/    # Images for the home page slideshow
 ├── data/                         # CSV files the server reads and writes (see "Data files" below)
+├── tools/
+│   └── tiff-metadata/            # Python helpers for the TIFF x-rays in images/ (need `pip install tifffile`)
+│       ├── read_tiff_metadata.py           # Prints the metadata tags of a chosen image
+│       └── scan-for-stored-resolution.py   # Reports image sizes and any stored resolution
 ├── package.json
 ├── start-server.bat              # Starts the server on Windows
 ├── .env.example                  # Template for .env
