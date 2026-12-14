@@ -11,8 +11,24 @@ function padUserId(userId) {
   return String(userId).padStart(5, '0');
 }
 
-function recordCaseResult({userId, sessionId, caseId, skill, partOneCorrect, partTwoCorrect, partTwoAttempts, timeSec, answerChanges}) {
+// One row per finished case, about its Part 2 question (Issue #11):
+//   student_response    every choice submitted, in order, joined with " | "
+//   time_sec            seconds spent answering, summed over the tries
+//                       (each from when the student could start it to its
+//                       submit), to 0.1 s; blank if no try was timed
+//   attempts            how many answers were submitted
+//   answer_change_count how many times the student switched their selected
+//                       choice before submitting, over all tries
+// Each answer's own time and changes are in case-events.csv
+// (answer_submitted events).
+function recordCaseResult({userId, sessionId, caseId, skill, partOneCorrect, partTwoCorrect, partTwoAnswers}) {
   const timestamp = new Date().toISOString();
+  const answers = Array.isArray(partTwoAnswers) ? partTwoAnswers : [];
+  const timed = answers.filter(entry => Number.isFinite(entry.sec));
+  const timeSec = timed.length
+    ? Math.round(timed.reduce((sum, entry) => sum + entry.sec, 0) * 10) / 10
+    : '';
+  const changes = answers.reduce((sum, entry) => sum + (Number.isInteger(entry.changes) ? entry.changes : 0), 0);
 
   appendUserInteraction({
     user_id: padUserId(userId),
@@ -21,13 +37,13 @@ function recordCaseResult({userId, sessionId, caseId, skill, partOneCorrect, par
     case_id: caseId,
     question_id: caseId,
     kc_id: skill,
-    student_response: partTwoCorrect ? 'correct' : 'incorrect',
+    student_response: answers.map(entry => entry.answer).join(' | '),
     correct: partTwoCorrect,
-    time_sec: Number.isFinite(timeSec) ? timeSec : '',
+    time_sec: timeSec,
     hint_used: false,
     time_before_first_hint: '',
-    attempts: partTwoAttempts,
-    answer_change_count: Number.isFinite(answerChanges) ? answerChanges : 0,
+    attempts: answers.length,
+    answer_change_count: changes,
     iou_score: '',
     timestamp
   });

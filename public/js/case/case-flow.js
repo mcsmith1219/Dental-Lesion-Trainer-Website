@@ -47,6 +47,8 @@ function loadCase() {
   selectionRegion = null;
   incorrectRegionGuesses = 0;
   incorrectAnswerGuesses = 0;
+  answerTimerStartedAt = null;
+  answerChangesSinceSubmit = 0;
   questionUnlocked = false;
   partOneWasCorrect = false;
   partTwoWasCorrect = false;
@@ -94,6 +96,11 @@ function renderAnswers(choices) {
         return;
       }
 
+      // Switching from one picked choice to another before submitting is an
+      // answer change. Picking again after a wrong answer is a new try.
+      if (selectedAnswer && selectedAnswer !== choice) {
+        answerChangesSinceSubmit += 1;
+      }
       selectedAnswer = choice;
       document.querySelectorAll(".answer-btn").forEach(function (btn) {
         btn.classList.remove("selected");
@@ -225,6 +232,7 @@ function unlockQuestionPanel() {
   window.setTimeout(function () {
     appShell.classList.remove("region-step");
     questionCard.setAttribute("aria-hidden", "false");
+    answerTimerStartedAt = Date.now();   // the question is on screen
 
     window.setTimeout(function () {
       appShell.classList.remove("transitioning");
@@ -252,7 +260,11 @@ async function submitAnswer() {
 
   hideFeedback();
   const chosenAnswer = selectedAnswer;   // markAnswer clears a wrong pick
-  const request = submitAnswerToServer(chosenAnswer);
+  const details = {
+    responseMs: answerTimerStartedAt === null ? null : Date.now() - answerTimerStartedAt,
+    changes: answerChangesSinceSubmit
+  };
+  const request = submitAnswerToServer(chosenAnswer, details);
   progressSavePromise = request.catch(function () {});   // practice waits for the save before picking the next case
   let result;
   gradingInProgress = true;
@@ -269,6 +281,8 @@ async function submitAnswer() {
     submitAnswerBtn.disabled = partTwoComplete;
   }
 
+  answerTimerStartedAt = null;   // restarts when the next try can begin
+  answerChangesSinceSubmit = 0;
   markAnswer(chosenAnswer, result.correct);
   if (!result.correct) {
     incorrectAnswerGuesses += 1;
@@ -289,7 +303,10 @@ async function submitAnswer() {
   const guessesLeft = result.triesLeft;
   showResultPopup({
     correct: false,
-    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`
+    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`,
+    onContinue: function () {
+      answerTimerStartedAt = Date.now();
+    }
   });
 }
 
