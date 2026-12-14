@@ -17,6 +17,10 @@ const activePracticeMode = (function () {
   return value === "all" || /^[1-5]$/.test(value || "") ? value : null;
 })();
 let progressSavePromise = null;
+// The answer region, once the server has revealed it for this case.
+let revealedRegion = null;
+// True while a box or answer is being graded, to block double submits.
+let gradingInProgress = false;
 
 const appShell = document.getElementById("appShell");
 const questionCard = document.getElementById("questionCard");

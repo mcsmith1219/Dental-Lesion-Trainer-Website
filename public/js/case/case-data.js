@@ -1,7 +1,7 @@
-// Loads cases and questions from the API.
+// Loads cases and questions from the API. The API doesn't include answer
+// regions or correct answers: the server grades attempts and returns them
+// once a part is finished (see case-session.js).
 let cases = [];
-
-const DEFAULT_CORRECT_REGION = {x: 50, y: 50, width: 25, height: 25};
 
 function severityToDifficulty(severity) {
   const level = Number(severity);
@@ -10,43 +10,20 @@ function severityToDifficulty(severity) {
   return "Beginner";
 }
 
-function parseCorrectRegion(localization) {
-  if (!localization) return DEFAULT_CORRECT_REGION;
-
-  try {
-    const parsed = JSON.parse(localization);
-    if (parsed && typeof parsed.x === "number" && typeof parsed.y === "number" &&
-        typeof parsed.width === "number" && typeof parsed.height === "number") {
-      return parsed;
-    }
-  } catch (err) {
-  }
-
-  return DEFAULT_CORRECT_REGION;
-}
-
 function buildCaseFromApiData(caseRow, questionRows) {
   const primaryQuestion = questionRows[0] || null;
-  const choiceLetters = {A: "choice_a", B: "choice_b", C: "choice_c", D: "choice_d"};
 
   const choices = primaryQuestion
     ? [primaryQuestion.choice_a, primaryQuestion.choice_b, primaryQuestion.choice_c, primaryQuestion.choice_d].filter(Boolean)
     : [];
-
-  const correctAnswer = primaryQuestion
-    ? primaryQuestion[choiceLetters[primaryQuestion.correct_answer]] || null
-    : null;
 
   return {
     caseId: caseRow.case_id,
     name: caseRow.case_id,
     category: caseRow.category,
     questionNumber: null,
-    diagnosis: caseRow.diagnosis,
     difficulty: severityToDifficulty(caseRow.severity),
     imageUrl: caseRow.image_path,
-    correctRegion: parseCorrectRegion(caseRow.localization),
-    correctAnswer: correctAnswer,
     choices: choices,
     // Millimetres per image pixel, so the ruler can measure in mm (null = unknown).
     mmPerPixel: Number(caseRow.mm_per_pixel) > 0 ? Number(caseRow.mm_per_pixel) : null

@@ -15,6 +15,14 @@ module.exports = {
   BKT_MASTERY_CSV_PATH: path.join(DATA_DIR, 'bkt-mastery.csv'),
   USER_INTERACTIONS_CSV_PATH: path.join(DATA_DIR, 'user_interactions.csv'),
   UNIT_TESTS_CSV_PATH: path.join(DATA_DIR, 'unit-tests.csv'),
+  CASE_EVENTS_CSV_PATH: path.join(DATA_DIR, 'case-events.csv'),
+
+  // Case grading. Part 1 passes when the student's box covers at least this
+  // share of the answer region; each part allows this many tries.
+  REGION_OVERLAP_THRESHOLD: 0.4,
+  MAX_TRIES_PER_PART: 3,
+  // In-memory case sessions are dropped after this long without activity.
+  CASE_SESSION_TTL_MS: 6 * 60 * 60 * 1000,
 
   SLIDESHOW_DIR: path.join(PUBLIC_DIR, 'images', 'slide-show-images'),
   SLIDESHOW_EXTENSIONS: new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg']),

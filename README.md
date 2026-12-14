@@ -20,6 +20,9 @@ Dental-Lesion-Trainer-Website/
 │   │   ├── mastery.js            # Applies a BKT update to a student's stored mastery
 │   │   ├── units.js              # Unit test status and the unit unlock rule
 │   │   ├── case-selection.js     # Mastery-driven case pick for practice and tests
+│   │   ├── case-sessions.js      # Case sessions: tries, server-side grading, event log, results
+│   │   ├── grading.js            # Box overlap and answer grading
+│   │   ├── case-results.js       # Records a finished case (interaction row, mastery, unit test)
 │   │   └── chat.js               # AI tutor replies from the local Ollama model
 │   ├── store/                    # All reading/writing of the CSV files in data/ (csv.js = shared parser)
 │   └── db/                       # Optional PostgreSQL scripts (not used by the running app)
@@ -48,11 +51,12 @@ Dental-Lesion-Trainer-Website/
 │   ├── js/
 │   │   ├── shared/
 │   │   │   ├── auth.js           # Login/sign-up/logout and top-bar login state
-│   │   │   ├── progress.js       # Client for the progress, skills and unit test API
+│   │   │   ├── progress.js       # Reads progress, skills and stats (results are saved by the server)
 │   │   │   ├── result-popup.js   # Shared "You got it right / wrong" pop-up
 │   │   │   └── tooltip.js        # "?" info tooltips on the login and sign-up forms
 │   │   ├── case/                 # case.html, as plain scripts sharing globals; load order is set in case.html
-│   │   │   ├── case-data.js      # Loads cases and questions from the API
+│   │   │   ├── case-data.js      # Loads cases and questions from the API (no answers)
+│   │   │   ├── case-session.js   # Starts a case session and sends boxes/answers to the server to grade
 │   │   │   ├── case-state.js     # Shared page state and element lookups
 │   │   │   ├── xray-tools.js     # Selection box and ruler
 │   │   │   ├── markup.js         # Markup column: tool, color and ruler buttons (UI only for now)
@@ -92,6 +96,7 @@ Dental-Lesion-Trainer-Website/
 - **Diagnosis step** — after locating the lesion, choose the correct diagnosis from multiple-choice options
 - **Ruler tool** — measure distances/sizes directly on the x-ray in millimetres, using each case's `mm_per_pixel` in `data/cases.csv` (readings match at any zoom; cases without a value fall back to pixels). The scale comes from the Aycan export's measurements (39.903 mm across the sensor), matched to each radiograph by the size of its sensor outline, so readings are close estimates rather than exact. Turning the ruler off keeps the measurement on screen so a box can be drawn next to it; Clear All, a new measurement, or the next case removes it
 - **Zoom** — the enlarge button in the x-ray's top-right corner opens it larger over a blurred page, with Check, Clear and Ruler buttons under the shrink button and the markup column beside it
+- **Server-side grading** — opening a case starts a case session (`/api/case-sessions`). The server grades each box and answer, allows 3 tries per part, and only returns the answer region or correct answer once that part is finished; the browser never receives answers in advance. Every attempt is logged to `data/case-events.csv`, and when a signed-in student finishes a case the server records the result, updates mastery and saves any unit test result itself. Sessions are kept in memory, so a server restart means reloading the case
 - **Result pop-up** — every graded answer (region, diagnosis, tutorial questions) is reported through a "You got it right! / You got it wrong" pop-up that shows the answer and a Continue button
 - **Dashboard** — browse cases by unit; each case shows a check or cross for the student's most recent answer, and each unit shows the student's mastery
 - **Unit practice** — picks a case from the unit at a difficulty matched to the student's current mastery, preferring cases they haven't done yet
@@ -178,6 +183,7 @@ These are demo values only. Replace them before any real use.
 | `data/user_interactions.csv` | One row per completed case submission | Yes |
 | `data/bkt-mastery.csv` | Current mastery estimate per (student, lesion type) | Yes |
 | `data/unit-tests.csv` | One row per unit test attempt | Yes |
+| `data/case-events.csv` | Every graded attempt in a case session: boxes (with overlap), answers, reveals and completed parts | Yes |
 
 ## Optional: PostgreSQL
 

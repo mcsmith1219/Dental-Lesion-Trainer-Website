@@ -1,0 +1,231 @@
+// Case sessions: one per case a student opens. The server keeps the
+// session's state (tries, boxes, answers, what has been revealed), grades
+// every attempt, logs each event to data/case-events.csv and, when the case
+// is finished, records the result and updates mastery.
+//
+// Sessions live in memory, so they are lost if the server restarts; the
+// event log on disk keeps the full history.
+const crypto = require('crypto');
+const {MAX_TRIES_PER_PART, CASE_SESSION_TTL_MS, UNIT_CATEGORIES} = require('../config');
+const {readCases, findQuestionsForCase} = require('../store/cases');
+const {appendCaseEvent} = require('../store/case-events');
+const {parseRegion, cleanSelection, gradeRegion, correctAnswerFor, choicesFor} = require('./grading');
+const {recordCaseResult, recordUnitTestResult} = require('./case-results');
+
+const sessions = new Map();
+
+class CaseSessionError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function pruneSessions(now) {
+  for (const [id, session] of sessions) {
+    if (now - session.lastActiveAt > CASE_SESSION_TTL_MS) {
+      sessions.delete(id);
+    }
+  }
+}
+
+function logEvent(session, event, fields = {}) {
+  appendCaseEvent({
+    session_id: session.id,
+    user_id: session.userId || '',
+    case_id: session.caseId,
+    event,
+    part: fields.part || '',
+    attempt: fields.attempt || '',
+    correct: fields.correct === undefined ? '' : fields.correct,
+    detail: fields.detail || null,
+    timestamp: new Date().toISOString()
+  });
+}
+
+function getSession(sessionId) {
+  const session = sessions.get(String(sessionId));
+  if (!session) {
+    throw new CaseSessionError(404, 'Case session not found or expired');
+  }
+  session.lastActiveAt = Date.now();
+  return session;
+}
+
+function startSession({caseId, userId, practiceUnit, testUnit}) {
+  const now = Date.now();
+  pruneSessions(now);
+
+  const caseRow = readCases().find(row => row.case_id === caseId);
+  const question = findQuestionsForCase(caseId)[0];
+  const region = caseRow ? parseRegion(caseRow.localization) : null;
+  if (!caseRow || !question || !region) {
+    throw new CaseSessionError(404, 'Case not found');
+  }
+
+  const unit = Number(testUnit);
+  const session = {
+    id: crypto.randomUUID(),
+    caseId,
+    userId: userId ? String(userId) : null,
+    skill: caseRow.category,
+    practiceUnit: Number(practiceUnit) || null,
+    testUnit: UNIT_CATEGORIES[unit] ? unit : null,
+    region,
+    correctAnswer: correctAnswerFor(question),
+    choices: choicesFor(question),
+    startedAt: now,
+    lastActiveAt: now,
+    partOne: {tries: 0, selections: [], correct: null, complete: false, revealedEarly: false},
+    partTwo: {tries: 0, answers: [], correct: null, complete: false}
+  };
+  sessions.set(session.id, session);
+  logEvent(session, 'session_started', {detail: {practiceUnit: session.practiceUnit, testUnit: session.testUnit}});
+  return session;
+}
+
+// Part 1: grade a box. The answer region is returned only once Part 1 is
+// finished (correct, or out of tries).
+function submitRegion(sessionId, selection) {
+  const session = getSession(sessionId);
+  const part = session.partOne;
+  if (part.complete) {
+    throw new CaseSessionError(409, 'Part 1 is already complete');
+  }
+
+  const box = cleanSelection(selection);
+  if (!box) {
+    throw new CaseSessionError(400, 'A box with x, y, width and height (in percent) is required');
+  }
+
+  part.tries += 1;
+  const {correct, overlap} = gradeRegion(box, session.region);
+  part.selections.push({...box, overlap, correct});
+  logEvent(session, 'region_submitted', {part: 1, attempt: part.tries, correct, detail: {selection: box, overlap}});
+
+  if (correct || part.tries >= MAX_TRIES_PER_PART) {
+    part.complete = true;
+    // Seeing the region before a correct box means the student was shown the answer.
+    part.correct = correct && !part.revealedEarly;
+    logEvent(session, 'part_completed', {part: 1, attempt: part.tries, correct: part.correct});
+  }
+
+  return {
+    correct,
+    triesLeft: Math.max(0, MAX_TRIES_PER_PART - part.tries),
+    partComplete: part.complete,
+    region: part.complete ? session.region : null
+  };
+}
+
+// "Show Correct Region" before finishing Part 1. The student can still
+// mark the lesion, but Part 1 then counts as not correct.
+function revealRegion(sessionId) {
+  const session = getSession(sessionId);
+  if (!session.partOne.complete && !session.partOne.revealedEarly) {
+    session.partOne.revealedEarly = true;
+    logEvent(session, 'region_revealed', {part: 1, attempt: session.partOne.tries});
+  }
+  return {region: session.region};
+}
+
+// Part 2: grade a diagnosis. The correct answer is returned only once Part 2
+// is finished; finishing records the result and updates mastery.
+function submitAnswer(sessionId, answer) {
+  const session = getSession(sessionId);
+  const part = session.partTwo;
+  if (!session.partOne.complete) {
+    throw new CaseSessionError(409, 'Finish Part 1 first');
+  }
+  if (part.complete) {
+    throw new CaseSessionError(409, 'Part 2 is already complete');
+  }
+
+  const choice = typeof answer === 'string' ? answer.trim() : '';
+  if (!session.choices.includes(choice)) {
+    throw new CaseSessionError(400, 'Answer must be one of the case choices');
+  }
+  if (part.answers.some(previous => previous.answer === choice)) {
+    throw new CaseSessionError(409, 'That answer was already tried');
+  }
+
+  part.tries += 1;
+  const correct = choice === session.correctAnswer;
+  part.answers.push({answer: choice, correct});
+  logEvent(session, 'answer_submitted', {part: 2, attempt: part.tries, correct, detail: {answer: choice}});
+
+  let result = null;
+  if (correct || part.tries >= MAX_TRIES_PER_PART) {
+    part.complete = true;
+    part.correct = correct;   // final result; first-try-only scoring is a separate change
+    logEvent(session, 'part_completed', {part: 2, attempt: part.tries, correct});
+    result = finishSession(session, correct);
+  }
+
+  return {
+    correct,
+    triesLeft: Math.max(0, MAX_TRIES_PER_PART - part.tries),
+    partComplete: part.complete,
+    correctAnswer: part.complete ? session.correctAnswer : null,
+    saved: Boolean(result)
+  };
+}
+
+function finishSession(session, partTwoCorrect) {
+  session.completedAt = Date.now();
+  if (!session.userId) {
+    return null;   // guests aren't tracked
+  }
+
+  const saved = recordCaseResult({
+    userId: session.userId,
+    sessionId: session.id,
+    caseId: session.caseId,
+    skill: session.skill,
+    partOneCorrect: session.partOne.correct,
+    partTwoCorrect,
+    partTwoAttempts: session.partTwo.tries,
+    timeSec: Math.round((session.completedAt - session.startedAt) / 1000),
+    answerChanges: Math.max(0, session.partTwo.tries - 1)
+  });
+
+  if (session.testUnit) {
+    saved.unitTest = recordUnitTestResult({
+      userId: session.userId,
+      unit: session.testUnit,
+      caseId: session.caseId,
+      passed: partTwoCorrect
+    });
+  }
+  return saved;
+}
+
+// What the browser may know about a session. Answers appear only after the
+// part they belong to is finished.
+function publicState(sessionId) {
+  const session = getSession(sessionId);
+  return {
+    sessionId: session.id,
+    caseId: session.caseId,
+    partOne: {
+      tries: session.partOne.tries,
+      complete: session.partOne.complete,
+      correct: session.partOne.complete ? session.partOne.correct : null,
+      region: session.partOne.complete || session.partOne.revealedEarly ? session.region : null
+    },
+    partTwo: {
+      tries: session.partTwo.tries,
+      answers: session.partTwo.answers.map(entry => entry.answer),
+      complete: session.partTwo.complete,
+      correct: session.partTwo.complete ? session.partTwo.correct : null,
+      correctAnswer: session.partTwo.complete ? session.correctAnswer : null
+    }
+  };
+}
+
+// Full server-side state, for other server features (such as the AI tutor).
+function getSessionState(sessionId) {
+  return getSession(sessionId);
+}
+
+module.exports = {CaseSessionError, startSession, submitRegion, revealRegion, submitAnswer, publicState, getSessionState};
