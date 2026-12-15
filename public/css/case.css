@@ -112,8 +112,9 @@
 
 /* Auto margins split the spare height evenly above and below the x-ray,
    centering it between the two lines; the buttons stay at the card's
-   bottom. */
-.xray-main > .viewer {
+   bottom. The placeholder stands in for the x-ray while it's enlarged. */
+.xray-main > .viewer,
+.xray-main > .viewer-placeholder {
   margin-block: auto;
 }
 
@@ -431,6 +432,187 @@
   white-space: nowrap;
 }
 
+.viewer-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: default;
+}
+
+.viewer-zoom-tools {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.viewer.is-zoomed .viewer-zoom-tools {
+  display: flex;
+}
+
+.viewer-tool {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.viewer-tool:hover {
+  background: var(--teal-dark);
+  opacity: 1;
+}
+
+.viewer-tool:focus-visible {
+  outline: 2px solid #fdc82f;
+  outline-offset: 2px;
+}
+
+.viewer-tool.active {
+  background: var(--teal);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.viewer-tool:disabled {
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.viewer-tool img {
+  width: 20px;
+  height: 20px;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .viewer-controls,
+  .viewer-zoom-tools {
+    gap: 4px;
+  }
+
+  .viewer-controls {
+    top: 6px;
+    right: 6px;
+  }
+
+  .viewer-tool {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+  }
+
+  .viewer-tool img {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.viewer-placeholder {
+  width: 100%;
+  border-radius: 11px;
+  background: #000000;
+  border: 3px solid #050505;
+}
+
+body.zoom-open {
+  overflow: hidden;
+}
+
+.zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  background: rgba(15, 23, 42, 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.zoom-overlay[hidden] {
+  display: none;
+}
+
+.zoom-overlay.is-open {
+  opacity: 1;
+}
+
+.zoom-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.zoom-row {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  max-width: 100%;
+}
+
+/* In the enlarged view the column becomes its own white panel. */
+.zoom-row .markup-col {
+  margin: 0;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+.zoom-row .viewer {
+  /* As large as fits beside the markup column in ~86% of the width and ~78%
+     of the height, keeping the image's ratio (set from JS as --xray-aspect). */
+  width: min(calc(86vw - 190px), calc(78vh * var(--xray-aspect, 1.9)));
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45);
+}
+
+.zoom-caption {
+  max-width: min(86vw, 640px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.zoom-caption.is-flashing {
+  animation: captionFlash 900ms ease;
+}
+
+@keyframes captionFlash {
+  0%, 100% { background: rgba(15, 23, 42, 0.78); }
+  25%, 60% { background: var(--teal); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom-overlay {
+    transition: none;
+  }
+
+  .zoom-caption.is-flashing {
+    animation: none;
+    background: var(--teal);
+  }
+}
+
 /* ---------- Markup tools ---------- */
 
 /* Divided from the x-ray the way Units is from the case list on the
@@ -576,5 +758,13 @@
   .markup-colors {
     flex-direction: row;
     padding-top: 0;
+  }
+
+  .zoom-row {
+    flex-direction: column;
+  }
+
+  .zoom-row .viewer {
+    width: min(92vw, calc(62vh * var(--xray-aspect, 1.9)));
   }
 }
