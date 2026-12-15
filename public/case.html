@@ -39,6 +39,7 @@
           </div>
           <span class="badge" id="difficultyBadge">Beginner</span>
         </div>
+        <hr class="case-rule" />
 
         <div class="viewer" id="xrayViewer">
           <img id="xrayImage" alt="Dental x-ray training case" src="images/train_0.png" />
@@ -104,16 +105,23 @@
         </div>
 
         <div class="feedback" id="feedbackBox"></div>
+      </aside>
 
-        <div class="ai-sector" id="aiSector" aria-live="polite">
+      <!-- AI chat, its own card on the far right (under the question card on
+           narrower screens). The slot is the grid cell; the card inside starts
+           at half its height and grows with the conversation up to full height.
+           TODO: only show this once the final part of the case is completed.
+           For now it appears in Part 2 alongside the question card. -->
+      <div class="ai-slot" id="aiSlot">
+        <aside class="card ai-card" id="aiCard" aria-live="polite">
           <h4>Ask the AI</h4>
           <div class="chat-messages" id="chatMessages"></div>
           <div class="chat-input-row">
             <input type="text" id="chatInput" placeholder="Ask a question about this case..." autocomplete="off" />
             <button class="primary" id="chatSendBtn" type="button">Send</button>
           </div>
-        </div>
-      </aside>
+        </aside>
+      </div>
     </main>
 
     <script src="js/shared/auth.js"></script>

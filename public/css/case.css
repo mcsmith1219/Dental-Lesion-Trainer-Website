@@ -1,37 +1,121 @@
 /* Styles for the x-ray case page. */
 
-/* The x-ray card holds the x-ray (576px) and the markup column beside it, so
-   it's wider than base.css's shared .app-shell allows. This file is only
-   loaded by case.html, so these widths don't affect other pages. Below 981px
-   base.css's single-column layout takes over as before. */
+/* The x-ray card holds the x-ray and the markup column beside it, so it's
+   wider than base.css's shared .app-shell allows. The x-ray scales with the
+   card's width. This file is only loaded by case.html, so these widths don't
+   affect other pages. Below 981px base.css's single-column layout takes over.
+   Like the other pages, the cards stretch to the bottom of the window (via
+   base.css); in Part 2 the cards share the grid's height, so they line up. */
 @media (min-width: 981px) {
+  /* Part 2, 981-1399px: the x-ray card spans the full height on the left; the
+     question card (natural height) sits top right with the AI slot below it. */
   .app-shell {
-    width: min(100%, 1290px);
-    grid-template-columns: minmax(500px, 799px) 420px;
+    width: min(100%, 1500px);
+    /* The right column can give up to 80px so both fit just above 980px. */
+    grid-template-columns: minmax(500px, 960px) minmax(380px, 460px);
+    grid-template-rows: auto 1fr;
   }
 
+  .xray-card {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .question-card {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ai-slot {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Part 1 is never wider than the x-ray card will be in Part 2
+     (window - 44px padding - 24px gap - 460px question card), so the x-ray
+     doesn't shrink when the question card slides in. */
   .app-shell.region-step {
-    grid-template-columns: minmax(500px, 799px);
-    width: min(100%, 859px);
+    grid-template-columns: minmax(500px, min(960px, calc(100vw - 528px)));
+    width: min(100%, 1020px);
   }
 }
 
+/* Part 2, 1400px and up: three columns, x-ray | question | AI chat. The two
+   side columns scale with the window between 320px and 420px each. */
+@media (min-width: 1400px) {
+  .app-shell {
+    --case-side: clamp(320px, 22vw, 420px);
+    width: 100%;
+    grid-template-columns: minmax(500px, 960px) var(--case-side) var(--case-side);
+    grid-template-rows: 1fr;
+  }
+
+  .xray-card {
+    grid-row: 1;
+  }
+
+  .ai-slot {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  /* Same no-shrink rule as above, for three columns:
+     window - 44px padding - 48px of gaps - both side columns. */
+  .app-shell.region-step {
+    grid-template-columns: minmax(500px, min(960px, calc(100vw - 92px - 2 * var(--case-side))));
+  }
+}
+
+/* The slot fills its grid cell without adding to the row's height; the AI
+   card inside starts at half the cell's height and grows as messages are
+   added, up to the full height, after which the messages scroll. */
+.ai-slot {
+  position: relative;
+  min-height: 240px; /* keeps room for the chat when it sits under the question card */
+}
+
+.ai-slot > .ai-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 50%;
+  max-height: 100%;
+}
+
 .xray-card {
-  min-height: 590px;
   display: flex;
   align-items: stretch;
   transition: transform 520ms ease, box-shadow 520ms ease, opacity 320ms ease;
 }
 
-/* Part 1 has nothing below the buttons, so the card ends there. In Part 2 it
-   keeps the 590px minimum to line up with the question card. */
-.app-shell.region-step .xray-card {
-  min-height: 0;
-}
-
 .xray-main {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The line under the heading. Its bottom margin matches the card's 22px
+   padding, so the x-ray and buttons below are centered exactly between this
+   line and the card's bottom edge. */
+.case-rule {
+  border: 0;
+  height: 1px;
+  background: #e5e7eb;
+  margin: 0 0 22px;
+  flex: 0 0 auto;
+}
+
+/* Auto margins split the card's spare height evenly above the x-ray and
+   below its buttons, centering the pair between the line and the card's
+   bottom. */
+.xray-main > .viewer {
+  margin-top: auto;
+}
+
+.xray-main > .tool-row {
+  margin-bottom: auto;
 }
 
 .app-shell.transitioning .xray-card {
@@ -101,14 +185,15 @@
   flex-wrap: wrap;
 }
 
-.question-card {
-  min-height: 590px;
+.question-card,
+.ai-slot {
   opacity: 1;
   transform: translateX(0);
   transition: opacity 520ms ease, transform 520ms ease, visibility 520ms ease;
 }
 
-.app-shell.region-step .question-card {
+.app-shell.region-step .question-card,
+.app-shell.region-step .ai-slot {
   visibility: hidden;
   opacity: 0;
   transform: translateX(34px) scale(0.98);
@@ -157,13 +242,14 @@
   font-size: 0.9rem;
 }
 
-.ai-sector {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #e5e7eb;
+/* A column so the chat can take up the height the stretched card gains. */
+.ai-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.ai-sector h4 {
+.ai-card h4 {
   font-size: 0.95rem;
   line-height: 1.3;
   margin-bottom: 12px;
@@ -173,7 +259,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 240px;
+  flex: 1 1 auto;    /* fills the card; shrinks and scrolls once it's maxed */
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 2px;
   margin-bottom: 10px;
@@ -242,16 +329,22 @@
 }
 
 @media (max-width: 980px) {
-  .app-shell.region-step .question-card {
+  .app-shell.region-step .question-card,
+  .app-shell.region-step .ai-slot {
     display: none;
   }
 
-  .question-card {
-    min-height: auto;
+  /* Stacked: the AI card sits in the normal flow, with a fixed-height chat. */
+  .ai-slot > .ai-card {
+    position: static;
+    min-height: 0;
+    max-height: none;
   }
 
-  .xray-card {
-    min-height: auto;
+  .chat-messages {
+    flex: none;
+    min-height: 0;
+    max-height: 240px;
   }
 }
 

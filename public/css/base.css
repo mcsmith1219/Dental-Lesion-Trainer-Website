@@ -22,6 +22,9 @@ body {
   background: #ffffff;
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   font-family: Oswald, Arial, sans-serif;
 }
 
@@ -97,22 +100,26 @@ body {
   color: #fdc82f;
 }
 
+/* Every page fills at least the window height: the nav bars keep their
+   natural height and <main> stretches to cover the rest, so the cards inside
+   reach the bottom of the window. Pages with more content still scroll. */
 .app-shell {
+  flex: 1;
   width: min(100%, 1220px);
-  margin: 28px auto 0;
+  margin: 24px auto;
   padding: 0 22px;
   display: grid;
-  grid-template-columns: minmax(500px, 620px) 420px;
+  grid-template-columns: minmax(500px, 760px) 420px;
   gap: 24px;
   justify-content: center;
-  align-items: start;
+  align-items: stretch;
   transition: grid-template-columns 520ms ease, max-width 520ms ease, width 520ms ease, margin 520ms ease;
 }
 
 .app-shell.region-step {
-  grid-template-columns: minmax(500px, 620px);
-  width: min(100%, 680px);
-  margin-top: 28px;
+  grid-template-columns: minmax(500px, 760px);
+  width: min(100%, 820px);
+  margin-top: 24px;
 }
 
 .card {
@@ -212,9 +219,17 @@ button:disabled {
 }
 
 .page-shell {
-  width: min(100%, 980px);
-  margin: 28px auto 40px;
+  flex: 1;
+  width: min(100%, 1200px);
+  margin: 24px auto;
   padding: 0 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The page's card (or card row) grows to fill the shell's height. */
+.page-shell > * {
+  flex: 1;
 }
 
 @media (max-width: 560px) {
