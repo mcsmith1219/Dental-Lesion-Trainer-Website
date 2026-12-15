@@ -16,6 +16,7 @@ function selectTool(tool) {
   } else {
     updateMarkupControls();
   }
+  updateZoomCaption();
 }
 
 function isMarkColorUsed(color) {
@@ -28,6 +29,7 @@ function selectColor(color) {
   }
   markColor = color;
   updateMarkupControls();
+  updateZoomCaption();
 }
 
 // After a mark is drawn: picks the next free color in the column's order
@@ -44,6 +46,7 @@ function selectNextUnusedColor() {
     }
   }
   updateMarkupControls();
+  updateZoomCaption();
 }
 
 // Clear All and a new case free every color. The selected color stays, or
@@ -51,6 +54,7 @@ function selectNextUnusedColor() {
 function resetMarkColors() {
   markColor = markColor || DEFAULT_MARK_COLOR;
   updateMarkupControls();
+  updateZoomCaption();
 }
 
 // Shows the current tool, color and ruler state on the markup buttons.
@@ -134,6 +138,7 @@ function applyMarkupState(state) {
 
   markColor = state.color;
   updateMarkupControls();
+  updateZoomCaption();
 }
 
 // Saves the state before an action (now, unless given) and drops any redo.

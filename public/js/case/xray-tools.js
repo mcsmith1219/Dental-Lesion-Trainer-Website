@@ -3,6 +3,12 @@
 // Each mark the student draws stays on the x-ray (markHistory), one per
 // line color. The box around the most recent mark (selectionRegion) is what
 // gets sent to the server for grading.
+["mousedown", "click"].forEach(function (eventName) {
+  viewerControls.addEventListener(eventName, function (event) {
+    event.stopPropagation();
+  });
+});
+
 xrayViewer.addEventListener("click", function (event) {
   if (!rulerActive) {
     return;
@@ -32,6 +38,10 @@ xrayViewer.addEventListener("mousedown", function (event) {
 
   // Every color has a mark already: Clear All frees them up again.
   if (!markColor) {
+    updateZoomCaption();
+    if (typeof flashZoomCaption === "function") {
+      flashZoomCaption();
+    }
     return;
   }
 
@@ -214,7 +224,10 @@ function updateSelectionBox(currentX, currentY) {
 
 function setRulerActive(active) {
   rulerActive = active;
+  zoomRulerBtn.classList.toggle("active", rulerActive);
+  zoomRulerBtn.setAttribute("aria-pressed", String(rulerActive));
   updateMarkupControls();
+  updateZoomCaption();
 }
 
 function toggleRuler() {
