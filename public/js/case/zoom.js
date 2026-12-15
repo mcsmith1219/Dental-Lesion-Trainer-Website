@@ -34,6 +34,12 @@ function updateZoomTools() {
   zoomCheckBtn.disabled = questionUnlocked;
 }
 
+function setZoomToggle(zoomed) {
+  const label = zoomed ? "Shrink x-ray" : "Enlarge x-ray";
+  zoomToggleIcon.src = zoomed ? "images/icons/shrink-icon.png" : "images/icons/enlarge-icon.png";
+  zoomToggleBtn.setAttribute("aria-label", label);
+  zoomToggleBtn.title = label;
+}
 
 function animateViewerFrom(firstRect) {
   if (reducedMotionQuery.matches || typeof xrayViewer.animate !== "function") {
@@ -85,6 +91,7 @@ function enlargeXray() {
   isZoomed = true;
   xrayViewer.classList.add("is-zoomed");
   document.body.classList.add("zoom-open");
+  setZoomToggle(true);
   updateZoomTools();
   updateZoomCaption();
 
@@ -94,6 +101,7 @@ function enlargeXray() {
   });
 
   animateViewerFrom(firstRect);
+  zoomToggleBtn.focus();
 }
 
 function shrinkXray() {
@@ -114,14 +122,24 @@ function shrinkXray() {
     markupPlaceholder.replaceWith(markupColumn);
     markupPlaceholder = null;
   }
+  setZoomToggle(false);
 
   zoomOverlay.classList.remove("is-open");
   zoomOverlay.hidden = true;
 
   animateViewerFrom(firstRect);
+  zoomToggleBtn.focus();
 }
 
+function toggleZoom() {
+  if (isZoomed) {
+    shrinkXray();
+  } else {
+    enlargeXray();
+  }
+}
 
+zoomToggleBtn.addEventListener("click", toggleZoom);
 zoomCheckBtn.addEventListener("click", function () {
   checkRegion();
 });
