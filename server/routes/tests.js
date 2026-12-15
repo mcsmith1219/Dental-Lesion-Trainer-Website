@@ -1,7 +1,7 @@
-// Unit test API routes.
+// Unit test API routes. Test results are recorded by the server when a
+// unit test case session finishes (see services/case-sessions.js).
 const express = require('express');
 const {UNIT_CATEGORIES} = require('../config');
-const {appendUnitTestResult} = require('../store/unit-tests');
 const {getUnitTestStatus, getUnlockedUnits} = require('../services/units');
 const {selectCaseForSkill} = require('../services/case-selection');
 
@@ -26,36 +26,6 @@ router.get('/:unit', async (req, res) => {
   } catch (err) {
     console.error('Error selecting unit test case:', err);
     res.status(500).json({error: 'Failed to select unit test case'});
-  }
-});
-
-router.post('/save', async (req, res) => {
-  const {userId, unit, caseId, passed} = req.body;
-  const unitNumber = Number(unit);
-  const category = UNIT_CATEGORIES[unitNumber];
-
-  if (!userId || !category || !caseId) {
-    return res.status(400).json({error: 'Missing userId, unit, or caseId'});
-  }
-
-  if (typeof passed !== 'boolean') {
-    return res.status(400).json({error: 'passed must be true or false'});
-  }
-
-  try {
-    appendUnitTestResult({
-      student_id: String(userId).padStart(5, '0'),
-      unit: unitNumber,
-      skill: category,
-      case_id: caseId,
-      passed,
-      completed_at: new Date().toISOString()
-    });
-
-    res.json({message: 'Test result saved', unit: unitNumber, skill: category, passed});
-  } catch (err) {
-    console.error('Error saving unit test result:', err);
-    res.status(500).json({error: 'Failed to save unit test result'});
   }
 });
 

@@ -52,8 +52,16 @@ function loadCase() {
   partTwoWasCorrect = false;
   partTwoComplete = false;
   progressSavePromise = null;
+  revealedRegion = null;
+  gradingInProgress = false;
+
+  startCaseSession(currentCase.caseId).catch(function (error) {
+    console.error("Error starting case session:", error);
+    partOneSubtext.textContent = error.message;
+  });
 
   appShell.classList.add("region-step");
+  appShell.classList.add("tutor-locked");   // the AI tutor appears once the case is finished
   questionCard.setAttribute("aria-hidden", "true");
   showRegionBtn.classList.remove("is-hidden");
   checkRegionBtn.disabled = false;
@@ -64,6 +72,7 @@ function loadCase() {
   clearSelection();
   setRulerActive(false);   // also refreshes the markup buttons
   clearRuler();
+  resetUndoHistory();
   hideCorrectRegion();
   hideFeedback();
   updateZoomTools();
@@ -105,38 +114,20 @@ function clearSelection() {
     selectionBoxElement.remove();
     selectionBoxElement = null;
   }
+  markHistory.forEach(function (mark) {
+    mark.element.remove();
+  });
+  markHistory = [];
+  isDraggingSelection = false;
   selectionRegion = null;
+  selectionMark = null;
+  resetMarkColors();   // every color is free again
 }
 
-function isSelectionOverlappingRegion() {
-  if (!selectionRegion) {
-    return false;
-  }
-
-  const region = cases[currentCaseIndex].correctRegion;
-
-  const overlapX = Math.max(
-    0,
-    Math.min(selectionRegion.x + selectionRegion.width, region.x + region.width) -
-      Math.max(selectionRegion.x, region.x)
-  );
-  const overlapY = Math.max(
-    0,
-    Math.min(selectionRegion.y + selectionRegion.height, region.y + region.height) -
-      Math.max(selectionRegion.y, region.y)
-  );
-  const overlapArea = overlapX * overlapY;
-  const regionArea = region.width * region.height;
-
-  if (regionArea <= 0) {
-    return false;
-  }
-
-  return overlapArea / regionArea >= 0.4;
-}
-
-function checkRegion() {
-  if (questionUnlocked || (typeof isResultPopupOpen === "function" && isResultPopupOpen())) {
+// Part 1: the server grades the box and returns the answer region once
+// Part 1 is finished (correct, or out of tries).
+async function checkRegion() {
+  if (questionUnlocked || gradingInProgress || (typeof isResultPopupOpen === "function" && isResultPopupOpen())) {
     return false;
   }
 
@@ -151,50 +142,53 @@ function checkRegion() {
     return false;
   }
 
-  const currentCase = cases[currentCaseIndex];
-  const xrayAnswer = {
-    src: image.src,
-    region: currentCase.correctRegion,
-    selection: {...selectionRegion}
-  };
+  const selection = {...selectionRegion};
+  // Every mark, for the result pop-up; only the latest one's box is graded.
+  const marks = markHistory.map(function (mark) {
+    return {tool: mark.tool, color: mark.color, points: mark.points, region: mark.region};
+  });
+  let result;
+  gradingInProgress = true;
+  checkRegionBtn.disabled = true;
 
-  if (isSelectionOverlappingRegion()) {
+  try {
+    result = await submitRegionToServer(selection);
+  } catch (error) {
+    console.error("Error checking highlight:", error);
+    partOneSubtext.textContent = error.message;
+    return false;
+  } finally {
+    gradingInProgress = false;
+    checkRegionBtn.disabled = questionUnlocked;
+  }
+
+  if (result.correct) {
     incorrectRegionGuesses = 0;
-    partOneWasCorrect = true;
-    showResultPopup({
-      correct: true,
-      message: "Here's where the lesion is.",
-      xray: xrayAnswer,
-      onContinue: function () {
-        shrinkXray();
-        unlockQuestionPanel();
-      }
-    });
-    return true;
-  }
-
-  incorrectRegionGuesses += 1;
-
-  if (incorrectRegionGuesses >= 3) {
-    partOneWasCorrect = false;
-    showResultPopup({
-      correct: false,
-      message: "Here's where the lesion is.",
-      xray: xrayAnswer,
-      onContinue: function () {
-        shrinkXray();
-        unlockQuestionPanel();
-      }
-    });
   } else {
-    const guessesLeft = 3 - incorrectRegionGuesses;
-    showResultPopup({
-      correct: false,
-      message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`,
-      onContinue: shrinkXray
-    });
+    incorrectRegionGuesses += 1;
   }
 
+  if (result.partComplete) {
+    revealedRegion = result.region;
+    partOneWasCorrect = result.correct;
+    showResultPopup({
+      correct: result.correct,
+      message: "Here's where the lesion is.",
+      xray: {src: image.src, region: revealedRegion, selection, marks},
+      onContinue: function () {
+        shrinkXray();
+        unlockQuestionPanel();
+      }
+    });
+    return result.correct;
+  }
+
+  const guessesLeft = result.triesLeft;
+  showResultPopup({
+    correct: false,
+    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left before the lesion's location is shown.`,
+    onContinue: shrinkXray
+  });
   return false;
 }
 
@@ -214,13 +208,16 @@ function unlockQuestionPanel() {
   }
 
   questionUnlocked = true;
+  // Part 1 is final, so its marks can no longer be undone; ruler use from
+  // here on can.
+  resetUndoHistory();
   checkRegionBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
   updateZoomTools();
   updateMarkupControls();
   updateZoomCaption();
 
-  showCorrectRegion();
+  drawCorrectRegion();
   questionPrompt.textContent = "Now, identify the lesion.";
 
   appShell.classList.add("transitioning");
@@ -240,10 +237,11 @@ function unlockQuestionPanel() {
   }, 160);
 }
 
-function submitAnswer() {
-  const currentCase = cases[currentCaseIndex];
-
-  if (!questionUnlocked || partTwoComplete || (typeof isResultPopupOpen === "function" && isResultPopupOpen())) {
+// Part 2: the server grades the answer, returns the correct answer once
+// Part 2 is finished, and records the result and mastery for signed-in
+// students.
+async function submitAnswer() {
+  if (!questionUnlocked || partTwoComplete || gradingInProgress || (typeof isResultPopupOpen === "function" && isResultPopupOpen())) {
     return;
   }
 
@@ -254,37 +252,45 @@ function submitAnswer() {
 
   hideFeedback();
   const chosenAnswer = selectedAnswer;   // markAnswer clears a wrong pick
-  const answerCorrect = chosenAnswer === currentCase.correctAnswer;
-  markAnswer(chosenAnswer, answerCorrect);
+  const request = submitAnswerToServer(chosenAnswer);
+  progressSavePromise = request.catch(function () {});   // practice waits for the save before picking the next case
+  let result;
+  gradingInProgress = true;
+  submitAnswerBtn.disabled = true;
 
-  if (answerCorrect) {
-    partTwoWasCorrect = true;
+  try {
+    result = await request;
+  } catch (error) {
+    console.error("Error submitting answer:", error);
+    showFeedback(error.message);
+    return;
+  } finally {
+    gradingInProgress = false;
+    submitAnswerBtn.disabled = partTwoComplete;
+  }
+
+  markAnswer(chosenAnswer, result.correct);
+  if (!result.correct) {
+    incorrectAnswerGuesses += 1;
+  }
+
+  if (result.partComplete) {
+    partTwoWasCorrect = result.correct;
+    if (!result.correct) {
+      markAnswer(result.correctAnswer, true);   // show which one was right
+    }
     completePartTwo();
-    showResultPopup({
-      correct: true,
-      answer: currentCase.correctAnswer
-    });
+    showResultPopup(result.correct
+      ? {correct: true, answer: result.correctAnswer}
+      : {correct: false, answer: result.correctAnswer, yourAnswer: chosenAnswer});
     return;
   }
 
-  incorrectAnswerGuesses += 1;
-
-  if (incorrectAnswerGuesses >= 3) {
-    partTwoWasCorrect = false;
-    markAnswer(currentCase.correctAnswer, true);   // show which one was right
-    completePartTwo();
-    showResultPopup({
-      correct: false,
-      answer: currentCase.correctAnswer,
-      yourAnswer: chosenAnswer
-    });
-  } else {
-    const guessesLeft = 3 - incorrectAnswerGuesses;
-    showResultPopup({
-      correct: false,
-      message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`
-    });
-  }
+  const guessesLeft = result.triesLeft;
+  showResultPopup({
+    correct: false,
+    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`
+  });
 }
 
 // Colors a submitted answer green (right) or red (wrong). A wrong pick is
@@ -309,34 +315,47 @@ function completePartTwo() {
   partTwoComplete = true;
   submitAnswerBtn.disabled = true;
   nextCaseBtn.className = "secondary next-btn";
-  showCorrectRegion();
+  drawCorrectRegion();
 
   if (activePracticeMode && !activeTestUnit) {
     recordCompletedPracticeQuestion();
   }
 
-  if (getCurrentUser()) {
-    const currentCase = cases[currentCaseIndex];
-    progressSavePromise = saveProgress(
-      currentCase.caseId,
-      partOneWasCorrect,
-      partTwoWasCorrect,
-      0, // hints_used: hints were removed from the case page
-      currentCase.diagnosis
-    );
-
-    if (activeTestUnit) {
-      saveUnitTestResult(activeTestUnit, currentCase.caseId, partTwoWasCorrect);
-    }
-  }
+  // The server already recorded the result, mastery and any unit test result
+  // when it graded the final answer.
 
   document.querySelectorAll(".answer-btn").forEach(function (btn) {
     btn.disabled = true;
   });
+
+  // Reveal the AI tutor with feedback on this attempt (not in unit tests).
+  if (!activeTestUnit) {
+    appShell.classList.remove("tutor-locked");
+    startTutorFeedback();
+  }
 }
 
-function showCorrectRegion() {
-  const region = cases[currentCaseIndex].correctRegion;
+// "Show Correct Region": asks the server for the answer region. Seeing it
+// before finishing Part 1 means Part 1 counts as not correct.
+async function showCorrectRegion() {
+  if (!revealedRegion) {
+    try {
+      const result = await revealRegionFromServer();
+      revealedRegion = result.region;
+    } catch (error) {
+      console.error("Error revealing the region:", error);
+      partOneSubtext.textContent = error.message;
+      return;
+    }
+  }
+  drawCorrectRegion();
+}
+
+function drawCorrectRegion() {
+  const region = revealedRegion;
+  if (!region) {
+    return;
+  }
 
   correctBox.style.left = `${region.x}%`;
   correctBox.style.top = `${region.y}%`;

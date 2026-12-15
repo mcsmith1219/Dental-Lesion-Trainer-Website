@@ -70,6 +70,7 @@
     box.style.height = `${region.height}%`;
     box.style.display = "block";
     frame.appendChild(box);
+    return box;
   }
 
   function renderXray(xray) {
@@ -93,13 +94,30 @@
     if (xray.region) {
       placeBox(frame, "correct-box", xray.region);
     }
-    if (xray.selection) {
+    // The student's marks, each in its own shape and color. Without shape
+    // details, the graded box is drawn on its own.
+    const marks = Array.isArray(xray.marks) && typeof createMarkSvg === "function" ? xray.marks : [];
+    marks.forEach(function (mark) {
+      if (mark.tool === "box") {
+        const box = placeBox(frame, "selection-box", mark.region);
+        box.style.borderColor = mark.color;
+        box.style.backgroundColor = markFill(mark.color);
+      } else {
+        frame.appendChild(createMarkSvg(mark));
+      }
+    });
+    if (marks.length === 0 && xray.selection) {
       placeBox(frame, "selection-box", xray.selection);
     }
 
     legend.innerHTML = '<span class="legend-item"><span class="legend-swatch is-correct"></span>Lesion location</span>';
     if (xray.selection) {
-      legend.innerHTML += '<span class="legend-item"><span class="legend-swatch is-selection"></span>Your mark</span>';
+      const label = marks.length > 1 ? "Your marks (the last one drawn was checked)" : "Your mark";
+      legend.innerHTML += `<span class="legend-item"><span class="legend-swatch is-selection"></span>${label}</span>`;
+      const graded = marks[marks.length - 1];
+      if (graded) {
+        legend.lastElementChild.firstElementChild.style.borderColor = graded.color;
+      }
     }
   }
 

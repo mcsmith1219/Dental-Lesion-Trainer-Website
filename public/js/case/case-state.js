@@ -3,6 +3,14 @@ let currentCaseIndex = 0;
 let selectedAnswer = null;
 let selectionRegion = null;
 let selectionBoxElement = null;
+// The mark being drawn, or else the latest one: {tool, color, points}.
+// selectionRegion is its bounding box.
+let selectionMark = null;
+// Every finished mark on the x-ray, oldest first, at most one per line color:
+// {tool, color, points, region, element}. The last one is the graded mark.
+let markHistory = [];
+// The marks, ruler and color as they were when the current mark was started.
+let stateBeforeMark = null;
 let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;
@@ -17,6 +25,10 @@ const activePracticeMode = (function () {
   return value === "all" || /^[1-5]$/.test(value || "") ? value : null;
 })();
 let progressSavePromise = null;
+// The answer region, once the server has revealed it for this case.
+let revealedRegion = null;
+// True while a box or answer is being graded, to block double submits.
+let gradingInProgress = false;
 
 const appShell = document.getElementById("appShell");
 const questionCard = document.getElementById("questionCard");
