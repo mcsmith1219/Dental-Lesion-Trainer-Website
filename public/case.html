@@ -93,10 +93,28 @@
               <img src="images/icons/ruler-icon.png" alt="" />Ruler
             </button>
             <div class="markup-divider"></div>
-            <button class="markup-tool" id="undoBtn" type="button" title="Undo" disabled>
+            <!-- Brightness and contrast for the x-ray (js/case/image-adjust.js).
+                 Fills the column's spare height, pushing Undo/Redo down. -->
+            <div class="image-adjust" role="group" aria-label="Brightness and contrast">
+              <div class="image-adjust-sliders">
+                <label class="image-adjust-slider" title="Brightness">
+                  <span class="image-adjust-value" id="brightnessValue">100%</span>
+                  <input type="range" id="brightnessSlider" min="50" max="200" value="100" aria-label="Brightness" />
+                  <span class="image-adjust-label">Brightness</span>
+                </label>
+                <label class="image-adjust-slider" title="Contrast">
+                  <span class="image-adjust-value" id="contrastValue">100%</span>
+                  <input type="range" id="contrastSlider" min="50" max="200" value="100" aria-label="Contrast" />
+                  <span class="image-adjust-label">Contrast</span>
+                </label>
+              </div>
+              <button class="markup-tool image-adjust-reset" id="adjustResetBtn" type="button" title="Reset brightness and contrast to 100%">Reset</button>
+            </div>
+            <div class="markup-divider"></div>
+            <button class="markup-tool" id="undoBtn" type="button" title="Undo (Ctrl+Z)" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Undo
             </button>
-            <button class="markup-tool" id="redoBtn" type="button" title="Redo" disabled>
+            <button class="markup-tool" id="redoBtn" type="button" title="Redo (Ctrl+Y)" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>Redo
             </button>
           </div>
@@ -128,8 +146,8 @@
       <!-- AI chat, its own card on the far right (under the question card on
            narrower screens). The slot is the grid cell; the card inside starts
            at half its height and grows with the conversation up to full height.
-           TODO: only show this once the final part of the case is completed.
-           For now it appears in Part 2 alongside the question card. -->
+           It stays hidden until the case is finished, then opens with
+           feedback on the student's attempt (js/case/chat.js). -->
       <div class="ai-slot" id="aiSlot">
         <aside class="card ai-card" id="aiCard" aria-live="polite">
           <h4>Ask the AI</h4>
@@ -153,9 +171,11 @@
     <script src="js/shared/progress.js"></script>
     <script src="js/shared/result-popup.js"></script>
     <script src="js/case/case-data.js"></script>
+    <script src="js/case/case-session.js"></script>
     <script src="js/case/case-state.js"></script>
     <script src="js/case/xray-tools.js"></script>
     <script src="js/case/markup.js"></script>
+    <script src="js/case/image-adjust.js"></script>
     <script src="js/case/zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>

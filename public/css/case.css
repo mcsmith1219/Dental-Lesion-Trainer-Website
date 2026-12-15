@@ -170,7 +170,8 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: grayscale(100%);
+  /* Brightness and contrast come from the sliders (js/case/image-adjust.js). */
+  filter: grayscale(100%) brightness(var(--xray-brightness, 1)) contrast(var(--xray-contrast, 1));
 }
 
 .tool-row {
@@ -202,6 +203,16 @@
   opacity: 0;
   transform: translateX(34px) scale(0.98);
   position: absolute;
+  pointer-events: none;
+}
+
+/* The AI tutor stays hidden until the case is finished (tutor-locked is
+   removed in completePartTwo). Its grid space is kept, so nothing moves
+   when it fades in. */
+.app-shell.tutor-locked:not(.region-step) .ai-slot {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(34px) scale(0.98);
   pointer-events: none;
 }
 
@@ -354,7 +365,8 @@
 
 @media (max-width: 980px) {
   .app-shell.region-step .question-card,
-  .app-shell.region-step .ai-slot {
+  .app-shell.region-step .ai-slot,
+  .app-shell.tutor-locked .ai-slot {
     display: none;
   }
 
@@ -705,6 +717,71 @@ body.zoom-open {
 }
 
 /* Lines the first color up with the Free Hand button. */
+/* ---------- Brightness / contrast ---------- */
+
+/* Between Ruler and Undo. Takes the column's spare height, so Undo/Redo sit
+   at the bottom and the sliders get taller in the enlarged view. */
+.image-adjust {
+  flex: 1 1 0;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.image-adjust-sliders {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.image-adjust-slider {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.image-adjust-value {
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #111827;
+}
+
+.image-adjust-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Vertical slider: drag up for more. Its height comes from the free space
+   in the column, not the browser's default slider length. */
+.image-adjust-slider input[type="range"] {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 56px;
+  width: 20px;
+  margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.image-adjust-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+.image-adjust-reset {
+  justify-content: center;
+}
+
 .markup-colors {
   display: flex;
   flex-direction: column;
@@ -723,6 +800,13 @@ body.zoom-open {
 
 .swatch.is-selected {
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--teal);
+}
+
+/* A color that already has a mark on the x-ray: greyed out until Clear All. */
+.swatch.is-used {
+  background: #c7ccd4;
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* Narrow screens: the markup tools go under the x-ray, in rows. */
@@ -753,6 +837,45 @@ body.zoom-open {
 
   .markup-tool {
     width: auto;
+  }
+
+  /* The sliders lie flat on their own row. */
+  .image-adjust {
+    flex: 1 1 100%;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .image-adjust-sliders {
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .image-adjust-slider {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .image-adjust-label {
+    order: -1;
+    width: 64px;
+  }
+
+  .image-adjust-slider input[type="range"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: auto;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+  }
+
+  .image-adjust-value {
+    width: 36px;
+    text-align: right;
   }
 
   .markup-colors {

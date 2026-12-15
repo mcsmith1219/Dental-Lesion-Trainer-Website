@@ -1,66 +1,11 @@
-// Progress, attempts and stats API routes.
+// Progress, attempts and stats API routes. Results are recorded by the
+// server when a case session finishes (see services/case-sessions.js).
 const express = require('express');
-const {readUserInteractions, appendUserInteraction} = require('../store/interactions');
-const {updateBktMasteryCsv} = require('../services/mastery');
+const {readUserInteractions} = require('../store/interactions');
 
 const progressRouter = express.Router();
 const attemptsRouter = express.Router();
 const statsRouter = express.Router();
-
-progressRouter.post('/save', async (req, res) => {
-  const {userId, caseId, partOneCorrect, partTwoCorrect, hintsUsed, skillName} = req.body;
-
-  if (!userId || !caseId) {
-    return res.status(400).json({error: 'Missing userId or caseId'});
-  }
-
-  if (typeof partTwoCorrect !== 'boolean') {
-    return res.status(400).json({error: 'partTwoCorrect must be true or false'});
-  }
-
-  const resolvedPartOneCorrect = Boolean(partOneCorrect);
-  const resolvedHintsUsed = Number.isFinite(hintsUsed) ? hintsUsed : 0;
-  const resolvedSkillName = skillName || `case-${caseId}`;
-
-  try {
-    appendUserInteraction({
-      user_id: String(userId).padStart(5, '0'),
-      session_id: `live-${userId}`,
-      sequence: Date.now(),
-      case_id: caseId,
-      question_id: caseId,
-      kc_id: resolvedSkillName,
-      student_response: partTwoCorrect ? 'correct' : 'incorrect',
-      correct: partTwoCorrect,
-      time_sec: '',
-      hint_used: resolvedHintsUsed > 0,
-      time_before_first_hint: '',
-      attempts: 1,
-      answer_change_count: 0,
-      iou_score: '',
-      timestamp: new Date().toISOString()
-    });
-
-    const mastery = updateBktMasteryCsv(userId, resolvedSkillName, partTwoCorrect);
-    const progress = {
-      user_id: Number(userId),
-      case_id: caseId,
-      part_one_correct: resolvedPartOneCorrect,
-      part_two_correct: partTwoCorrect,
-      hints_used: resolvedHintsUsed,
-      completed_at: new Date().toISOString()
-    };
-
-    res.json({
-      message: 'Progress saved',
-      progress,
-      skill: mastery
-    });
-  } catch (err) {
-    console.error('Error saving progress:', err);
-    res.status(500).json({error: 'Failed to save progress'});
-  }
-});
 
 progressRouter.get('/:userId', async (req, res) => {
   const userId = req.params.userId;
