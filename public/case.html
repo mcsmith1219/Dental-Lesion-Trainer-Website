@@ -93,6 +93,24 @@
               <img src="images/icons/ruler-icon.png" alt="" />Ruler
             </button>
             <div class="markup-divider"></div>
+            <!-- Brightness and contrast for the x-ray (js/case/image-adjust.js).
+                 Fills the column's spare height, pushing Undo/Redo down. -->
+            <div class="image-adjust" role="group" aria-label="Brightness and contrast">
+              <div class="image-adjust-sliders">
+                <label class="image-adjust-slider" title="Brightness">
+                  <span class="image-adjust-value" id="brightnessValue">100%</span>
+                  <input type="range" id="brightnessSlider" min="50" max="200" value="100" aria-label="Brightness" />
+                  <span class="image-adjust-label">Brightness</span>
+                </label>
+                <label class="image-adjust-slider" title="Contrast">
+                  <span class="image-adjust-value" id="contrastValue">100%</span>
+                  <input type="range" id="contrastSlider" min="50" max="200" value="100" aria-label="Contrast" />
+                  <span class="image-adjust-label">Contrast</span>
+                </label>
+              </div>
+              <button class="markup-tool image-adjust-reset" id="adjustResetBtn" type="button" title="Reset brightness and contrast to 100%">Reset</button>
+            </div>
+            <div class="markup-divider"></div>
             <button class="markup-tool" id="undoBtn" type="button" title="Undo (Ctrl+Z)" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Undo
             </button>
@@ -157,6 +175,7 @@
     <script src="js/case/case-state.js"></script>
     <script src="js/case/xray-tools.js"></script>
     <script src="js/case/markup.js"></script>
+    <script src="js/case/image-adjust.js"></script>
     <script src="js/case/zoom.js"></script>
     <script src="js/case/case-flow.js"></script>
     <script src="js/case/chat.js"></script>
