@@ -9,6 +9,7 @@
 //               the case is finished) the diagnosis, features and treatment
 //   attempt   - this case's boxes and answers so far
 //   learner   - the student's mastery per lesion type and recurring mix-ups
+//   teaching  - course notes for the lesion types (data/teaching-notes.json)
 //   image     - the radiograph with the student's box (yellow) and, once
 //               Part 1 is finished, the answer region (red) drawn on it
 const fs = require('fs');
@@ -17,6 +18,7 @@ const {PUBLIC_DIR} = require('../config');
 const {readCases, findQuestionsForCase} = require('../store/cases');
 const {readBktMastery} = require('../store/mastery');
 const {readCaseEvents} = require('../store/case-events');
+const {readTeachingNotes} = require('../store/teaching-notes');
 const {drawBoxes} = require('./image-overlay');
 
 const STUDENT_BOX_COLOR = [254, 201, 35];   // yellow, like the markup default
@@ -122,6 +124,28 @@ function caseLines(session, policy, caseRow) {
   return lines;
 }
 
+// Course teaching notes (data/teaching-notes.json). Before the diagnosis
+// may be discussed, every answer choice gets the same short notes, so they
+// don't point to the right one. Once the case is finished, the diagnosis
+// gets its full notes, pitfalls and lecture, and the other choices stay
+// short for comparison.
+function teachingLines(session, policy, caseRow) {
+  const notes = readTeachingNotes();
+  const lines = [];
+  for (const choice of session.choices) {
+    const note = notes[choice];
+    if (!note) continue;
+    const full = policy.canSeeDiagnosis && choice === caseRow.category;
+    lines.push(`${choice}: ${note.summary} ${note.tellApart || ''}`.trim());
+    if (full) {
+      (note.features || []).forEach(feature => lines.push(`  - Feature: ${feature}`));
+      (note.pitfalls || []).forEach(pitfall => lines.push(`  - Pitfall: ${pitfall}`));
+      if (note.lecture) lines.push(`  - Related lecture on the Resources page: "${note.lecture}"`);
+    }
+  }
+  return lines;
+}
+
 function imageWithOverlay(session, policy, caseRow) {
   const fullPath = caseRow.image_path ? path.resolve(PUBLIC_DIR, caseRow.image_path) : '';
   if (!fullPath.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(fullPath)) {
@@ -166,6 +190,10 @@ function buildTutorContext(session, policy) {
     'LEARNER',
     ...learnerLines(session)
   ];
+  const teaching = teachingLines(session, policy, caseRow);
+  if (teaching.length) {
+    sections.push('', 'TEACHING NOTES (from the course; base explanations on these)', ...teaching);
+  }
   if (overlayNote) {
     sections.push('', overlayNote);
   }

@@ -47,6 +47,8 @@ function loadCase() {
   selectionRegion = null;
   incorrectRegionGuesses = 0;
   incorrectAnswerGuesses = 0;
+  answerTimerStartedAt = null;
+  answerChangesSinceSubmit = 0;
   questionUnlocked = false;
   partOneWasCorrect = false;
   partTwoWasCorrect = false;
@@ -72,6 +74,7 @@ function loadCase() {
   clearSelection();
   setRulerActive(false);   // also refreshes the markup buttons
   clearRuler();
+  resetUndoHistory();
   hideCorrectRegion();
   hideFeedback();
   updateZoomTools();
@@ -93,6 +96,11 @@ function renderAnswers(choices) {
         return;
       }
 
+      // Switching from one picked choice to another before submitting is an
+      // answer change. Picking again after a wrong answer is a new try.
+      if (selectedAnswer && selectedAnswer !== choice) {
+        answerChangesSinceSubmit += 1;
+      }
       selectedAnswer = choice;
       document.querySelectorAll(".answer-btn").forEach(function (btn) {
         btn.classList.remove("selected");
@@ -113,7 +121,14 @@ function clearSelection() {
     selectionBoxElement.remove();
     selectionBoxElement = null;
   }
+  markHistory.forEach(function (mark) {
+    mark.element.remove();
+  });
+  markHistory = [];
+  isDraggingSelection = false;
   selectionRegion = null;
+  selectionMark = null;
+  resetMarkColors();   // every color is free again
 }
 
 // Part 1: the server grades the box and returns the answer region once
@@ -135,6 +150,10 @@ async function checkRegion() {
   }
 
   const selection = {...selectionRegion};
+  // Every mark, for the result pop-up; only the latest one's box is graded.
+  const marks = markHistory.map(function (mark) {
+    return {tool: mark.tool, color: mark.color, points: mark.points, region: mark.region};
+  });
   let result;
   gradingInProgress = true;
   checkRegionBtn.disabled = true;
@@ -162,7 +181,7 @@ async function checkRegion() {
     showResultPopup({
       correct: result.correct,
       message: "Here's where the lesion is.",
-      xray: {src: image.src, region: revealedRegion, selection},
+      xray: {src: image.src, region: revealedRegion, selection, marks},
       onContinue: function () {
         shrinkXray();
         unlockQuestionPanel();
@@ -196,6 +215,9 @@ function unlockQuestionPanel() {
   }
 
   questionUnlocked = true;
+  // Part 1 is final, so its marks can no longer be undone; ruler use from
+  // here on can.
+  resetUndoHistory();
   checkRegionBtn.disabled = true;
   showRegionBtn.classList.add("is-hidden");
   updateZoomTools();
@@ -210,6 +232,7 @@ function unlockQuestionPanel() {
   window.setTimeout(function () {
     appShell.classList.remove("region-step");
     questionCard.setAttribute("aria-hidden", "false");
+    answerTimerStartedAt = Date.now();   // the question is on screen
 
     window.setTimeout(function () {
       appShell.classList.remove("transitioning");
@@ -237,7 +260,11 @@ async function submitAnswer() {
 
   hideFeedback();
   const chosenAnswer = selectedAnswer;   // markAnswer clears a wrong pick
-  const request = submitAnswerToServer(chosenAnswer);
+  const details = {
+    responseMs: answerTimerStartedAt === null ? null : Date.now() - answerTimerStartedAt,
+    changes: answerChangesSinceSubmit
+  };
+  const request = submitAnswerToServer(chosenAnswer, details);
   progressSavePromise = request.catch(function () {});   // practice waits for the save before picking the next case
   let result;
   gradingInProgress = true;
@@ -254,6 +281,8 @@ async function submitAnswer() {
     submitAnswerBtn.disabled = partTwoComplete;
   }
 
+  answerTimerStartedAt = null;   // restarts when the next try can begin
+  answerChangesSinceSubmit = 0;
   markAnswer(chosenAnswer, result.correct);
   if (!result.correct) {
     incorrectAnswerGuesses += 1;
@@ -274,7 +303,10 @@ async function submitAnswer() {
   const guessesLeft = result.triesLeft;
   showResultPopup({
     correct: false,
-    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`
+    message: `${guessesLeft} ${guessesLeft === 1 ? "try" : "tries"} left.`,
+    onContinue: function () {
+      answerTimerStartedAt = Date.now();
+    }
   });
 }
 

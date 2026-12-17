@@ -3,10 +3,24 @@ let currentCaseIndex = 0;
 let selectedAnswer = null;
 let selectionRegion = null;
 let selectionBoxElement = null;
+// The mark being drawn, or else the latest one: {tool, color, points}.
+// selectionRegion is its bounding box.
+let selectionMark = null;
+// Every finished mark on the x-ray, oldest first, at most one per line color:
+// {tool, color, points, region, element}. The last one is the graded mark.
+let markHistory = [];
+// The marks, ruler and color as they were when the current mark was started.
+let stateBeforeMark = null;
 let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;
 let incorrectAnswerGuesses = 0;
+// For the research log (Issue #11): when the student could start on the
+// current answer (question shown, or the last "try again" pop-up closed),
+// and how many times they switched their selected choice since the last
+// submit.
+let answerTimerStartedAt = null;
+let answerChangesSinceSubmit = 0;
 let questionUnlocked = false;
 let partOneWasCorrect = false;
 let partTwoWasCorrect = false;
@@ -25,6 +39,9 @@ let gradingInProgress = false;
 const appShell = document.getElementById("appShell");
 const questionCard = document.getElementById("questionCard");
 const xrayViewer = document.getElementById("xrayViewer");
+// Holds the x-ray and its marks. Positions on the x-ray are measured
+// against this layer, so they stay right when it is zoomed.
+const viewerContent = document.getElementById("viewerContent");
 const image = document.getElementById("xrayImage");
 const correctBox = document.getElementById("correctBox");
 const answersContainer = document.getElementById("answers");

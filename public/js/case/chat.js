@@ -37,6 +37,65 @@ function setChatPending(pending) {
   chatSendBtn.disabled = pending;
 }
 
+// Posts to a tutor endpoint and streams the reply into `bubble` as it is
+// written. Returns the full reply, or throws with the server's message.
+// isCurrent() lets the caller stop updating if the student moves on.
+async function streamTutorReply(url, body, bubble, isCurrent) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({...body, stream: true})
+  });
+
+  const type = response.headers.get("Content-Type") || "";
+  if (!type.includes("ndjson")) {
+    // Errors (and any non-streamed reply) come back as one JSON object.
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "The AI assistant couldn't answer right now. Please try again.");
+    }
+    if (isCurrent()) bubble.textContent = data.reply;
+    return data.reply;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffered = "";
+  let reply = "";
+  let started = false;
+
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buffered += decoder.decode(value, {stream: true});
+    let newline;
+    while ((newline = buffered.indexOf("\n")) >= 0) {
+      const line = buffered.slice(0, newline).trim();
+      buffered = buffered.slice(newline + 1);
+      if (!line) continue;
+      const part = JSON.parse(line);
+      if (part.error) {
+        throw new Error(part.error);
+      }
+      if (part.delta && isCurrent()) {
+        if (!started) {
+          started = true;
+          bubble.textContent = "";
+          bubble.classList.remove("is-pending");
+        }
+        reply += part.delta;
+        bubble.textContent = reply;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+      if (part.done) {
+        reply = part.reply || reply.trim();
+        if (isCurrent()) bubble.textContent = reply;
+      }
+    }
+  }
+  return reply.trim();
+}
+
 // Called when the case is finished: replaces the welcome with the tutor's
 // feedback on this attempt, which also becomes the start of the
 // conversation so follow-up questions build on it.
@@ -56,22 +115,19 @@ async function startTutorFeedback() {
   bubble.classList.add("is-pending");
   setChatPending(true);
 
+  // Stop updating if the student moves on to another case.
+  const isCurrent = () => caseSessionId === sessionId && bubble.isConnected;
+
   try {
-    const response = await fetch("/api/chat/feedback", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({sessionId})
-    });
-    const data = await response.json().catch(() => ({}));
-    if (caseSessionId !== sessionId || !bubble.isConnected) {
-      return;   // the student moved on to another case
+    const reply = await streamTutorReply("/api/chat/feedback", {sessionId}, bubble, isCurrent);
+    if (!isCurrent()) {
+      return;
     }
-    if (!response.ok) {
-      throw new Error(data.error || "The AI tutor couldn't review this attempt.");
-    }
-    bubble.textContent = data.reply;
-    chatHistory.push({role: "assistant", content: data.reply});
+    chatHistory.push({role: "assistant", content: reply});
   } catch (error) {
+    if (!isCurrent()) {
+      return;
+    }
     bubble.textContent = `${error.message} ${CHAT_WELCOME}`;
     bubble.classList.add("is-error");
   } finally {
@@ -100,24 +156,14 @@ async function sendChatMessage() {
   try {
     // The tutor works from this case's server session (see case-session.js).
     const sessionId = caseSessionId || await caseSessionPromise;
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        sessionId,
-        message: text,
-        history: chatHistory
-      })
-    });
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(data.error || "The AI assistant couldn't answer right now. Please try again.");
-    }
+    const reply = await streamTutorReply("/api/chat", {
+      sessionId,
+      message: text,
+      history: chatHistory
+    }, replyBubble, () => replyBubble.isConnected);
 
     if (replyBubble.isConnected) {
-      replyBubble.textContent = data.reply;
-      chatHistory.push({role: "user", content: text}, {role: "assistant", content: data.reply});
+      chatHistory.push({role: "user", content: text}, {role: "assistant", content: reply});
     }
   } catch (error) {
     replyBubble.textContent = error.message;

@@ -60,6 +60,7 @@ function revealRegionFromServer() {
   return sessionRequest("reveal");
 }
 
-function submitAnswerToServer(answer) {
-  return sessionRequest("answer", {answer});
+// details: {responseMs, changes} for the research log; see case-flow.js.
+function submitAnswerToServer(answer, details) {
+  return sessionRequest("answer", {answer, ...(details || {})});
 }

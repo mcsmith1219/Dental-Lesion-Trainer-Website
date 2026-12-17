@@ -1,0 +1,49 @@
+{
+  "_about": "Teaching notes the AI tutor uses to ground its explanations, one entry per lesion type (keys match the case categories). DRAFT: written from standard dental radiology references; faculty should review and edit before real use. 'lecture' should match a link on the Resources page.",
+  "Carious Lesion": {
+    "summary": "Dental caries (tooth decay): demineralisation of enamel and dentin, seen as a radiolucent (dark) area within the crown.",
+    "features": [
+      "Interproximal caries on a bitewing: a triangular or notch-shaped radiolucency in the enamel just below the contact point, which spreads more widely once it reaches dentin.",
+      "Occlusal caries: often hidden in enamel, then visible as a radiolucent band or zone in the dentin under the occlusal surface.",
+      "Recurrent caries: a radiolucency next to or under an existing restoration."
+    ],
+    "tellApart": "Caries sits in the hard tissue of the crown. A periapical lesion is at the root tip, and periodontal bone loss is in the alveolar bone between and around the roots.",
+    "pitfalls": [
+      "Cervical burnout: a dark band at the neck of the tooth, between the enamel edge and the bone crest, that can mimic root caries.",
+      "Mach band effect at the enamel-dentin junction can look like a shallow lesion.",
+      "Radiolucent restorative materials and liners can be mistaken for decay."
+    ],
+    "lecture": "Lecture - Dental Caries"
+  },
+  "Periapical Lesion": {
+    "summary": "A lesion at the root apex, usually inflammatory and caused by infection of a non-vital pulp (for example a periapical granuloma, cyst or abscess).",
+    "features": [
+      "A radiolucency at or around the root apex.",
+      "Loss of the lamina dura and widening of the periodontal ligament space at the apex.",
+      "Usually linked to a tooth with deep caries, a large restoration or previous trauma.",
+      "Long-standing lesions may have a sclerotic (radiopaque) margin, and some teeth show condensing osteitis instead."
+    ],
+    "tellApart": "The change is centred on the root tip, not the crown (caries) or the crestal bone between teeth (periodontal disease).",
+    "pitfalls": [
+      "Normal anatomy can sit over a root apex: the mental foramen, incisive canal and maxillary sinus can all look like apical radiolucencies. Check whether the lamina dura around the apex is intact.",
+      "Early periapical changes may only show as a slightly widened ligament space."
+    ],
+    "lecture": "Lecture - Periapical Lesions"
+  },
+  "Periodontal Lesion": {
+    "summary": "Periodontal disease: loss of the bone that supports the teeth, seen as the alveolar crest sitting further from the cementoenamel junction (CEJ).",
+    "features": [
+      "The alveolar crest normally sits about 1.5 to 2 mm below the CEJ; more distance than that suggests bone loss.",
+      "Horizontal bone loss: the crest drops evenly across several teeth.",
+      "Vertical (angular) bone loss: a wedge-shaped defect along one root.",
+      "Furcation involvement: a radiolucency between the roots of a molar.",
+      "Calculus may show as radiopaque spurs on the root surfaces."
+    ],
+    "tellApart": "The change is in the alveolar bone around and between the roots, measured against the CEJ, rather than in the crown (caries) or at the root tip (periapical lesion).",
+    "pitfalls": [
+      "Radiographs tend to underestimate bone loss, especially on the cheek and tongue sides.",
+      "X-ray angulation changes how high the crest appears; bitewings show crestal bone most reliably."
+    ],
+    "lecture": "Lecture - Periodontal Disease"
+  }
+}
