@@ -15,6 +15,12 @@ let isDraggingSelection = false;
 let dragStartPoint = null;
 let incorrectRegionGuesses = 0;
 let incorrectAnswerGuesses = 0;
+// For the research log (Issue #11): when the student could start on the
+// current answer (question shown, or the last "try again" pop-up closed),
+// and how many times they switched their selected choice since the last
+// submit.
+let answerTimerStartedAt = null;
+let answerChangesSinceSubmit = 0;
 let questionUnlocked = false;
 let partOneWasCorrect = false;
 let partTwoWasCorrect = false;

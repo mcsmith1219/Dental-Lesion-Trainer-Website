@@ -5,7 +5,7 @@
 //   GET  /api/case-sessions/:sessionId         -> state the browser may see
 //   POST /api/case-sessions/:sessionId/region  {selection: {x, y, width, height}} -> Part 1 result
 //   POST /api/case-sessions/:sessionId/reveal  -> answer region (Part 1 then counts as not correct)
-//   POST /api/case-sessions/:sessionId/answer  {answer} -> Part 2 result
+//   POST /api/case-sessions/:sessionId/answer  {answer, responseMs?, changes?} -> Part 2 result
 const express = require('express');
 const {
   CaseSessionError,
@@ -54,7 +54,8 @@ router.post('/:sessionId/reveal', (req, res) => {
 });
 
 router.post('/:sessionId/answer', (req, res) => {
-  handle(res, () => submitAnswer(req.params.sessionId, (req.body || {}).answer));
+  const {answer, responseMs, changes} = req.body || {};
+  handle(res, () => submitAnswer(req.params.sessionId, answer, {responseMs, changes}));
 });
 
 module.exports = router;
